@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'inferno_suite_generator/core/ig_demodata'
+require 'inferno_suite_generator/core/group_metadata'
 require_relative 'shc_pathology_result/shc_pathology_result_patient_search_test'
 require_relative 'shc_pathology_result/shc_pathology_result_code_search_test'
 require_relative 'shc_pathology_result/shc_pathology_result_patient_code_search_test'
