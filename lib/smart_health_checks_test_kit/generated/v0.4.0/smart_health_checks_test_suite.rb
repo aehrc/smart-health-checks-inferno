@@ -2,6 +2,7 @@
 
 require 'base64'
 require 'inferno/dsl/oauth_credentials'
+require 'inferno_suite_generator/core/group_metadata'
 require 'inferno_suite_generator/utils/helpers'
 require 'inferno_suite_generator/utils/fhirpath_lab_message_linker'
 require 'inferno_suite_generator/utils/session_resource_endpoint'
@@ -15,7 +16,7 @@ require_relative '../../ext/patch_format'
 
 require_relative 'patient_group'
 require_relative 'allergy_intolerance_group'
-require_relative 'shc_condition_group'
+require_relative 'condition_group'
 require_relative 'immunization_group'
 require_relative 'medication_statement_group'
 require_relative 'shc_blood_pressure_group'
@@ -67,7 +68,7 @@ module SmartHealthChecksTestKit
 
       def self.metadata
         @metadata ||= YAML.load_file(File.join(__dir__, 'metadata.yml'), aliases: true)[:groups].map do |raw_metadata|
-          Generator::GroupMetadata.new(raw_metadata)
+          InfernoSuiteGenerator::Generator::GroupMetadata.new(raw_metadata)
         end
       end
 
@@ -148,7 +149,7 @@ module SmartHealthChecksTestKit
 
         group from: :smart_health_checks_v040_allergy_intolerance
 
-        group from: :smart_health_checks_v040_shc_condition
+        group from: :smart_health_checks_v040_condition
 
         group from: :smart_health_checks_v040_immunization
 

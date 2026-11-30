@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/hl7au/inferno_suite_generator.git
-  revision: 211e10d6a2a1394fbce8216f8d5adb3d2f2a9b8a
+  revision: a8d92c68d6bbfc044c9bc3ad113b5feb8fb0738b
   branch: main
   specs:
     inferno_suite_generator (0.1.0)

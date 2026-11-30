@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'inferno_suite_generator/core/ig_demodata'
+require 'inferno_suite_generator/core/group_metadata'
 require_relative 'immunization/immunization_patient_search_test'
 require_relative 'immunization/immunization_status_search_test'
 require_relative 'immunization/immunization_patient_status_search_test'
