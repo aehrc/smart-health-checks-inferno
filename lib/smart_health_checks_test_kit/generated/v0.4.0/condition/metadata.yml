@@ -196,6 +196,24 @@
   :file_name: condition_create_test.rb
 - :id: smart_health_checks_v040_condition_fhirpath_json_patch_test
   :file_name: condition_fhir_path_json_patch_test.rb
+- :id: smart_health_checks_v040_condition_form_item_history_of_atrial_fibrillation_test
+  :file_name: condition_form_item_history_of_atrial_fibrillation_test.rb
+- :id: smart_health_checks_v040_condition_form_item_diabetes_test
+  :file_name: condition_form_item_diabetes_test.rb
+- :id: smart_health_checks_v040_condition_form_item_years_since_diabetes_diagnosis_test
+  :file_name: condition_form_item_years_since_diabetes_diagnosis_test.rb
+- :id: smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_condition_test
+  :file_name: condition_form_item_recorded_problems_diagnoses_condition_test.rb
+- :id: smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_clinical_status_test
+  :file_name: condition_form_item_recorded_problems_diagnoses_clinical_status_test.rb
+- :id: smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_onset_date_test
+  :file_name: condition_form_item_recorded_problems_diagnoses_onset_date_test.rb
+- :id: smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_abatement_date_test
+  :file_name: condition_form_item_recorded_problems_diagnoses_abatement_date_test.rb
+- :id: smart_health_checks_v040_condition_form_item_new_problems_diagnoses_test
+  :file_name: condition_form_item_new_problems_diagnoses_test.rb
+- :id: smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_test
+  :file_name: condition_form_item_recorded_problems_diagnoses_test.rb
 :id: smart_health_checks_v040_condition
 :file_name: condition_group.rb
 :delayed_references: []

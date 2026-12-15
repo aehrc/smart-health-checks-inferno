@@ -6,6 +6,12 @@ require_relative 'allergy_intolerance/allergy_intolerance_must_support_test'
 require_relative 'allergy_intolerance/allergy_intolerance_reference_resolution_test'
 require_relative 'allergy_intolerance/allergy_intolerance_create_test'
 require_relative 'allergy_intolerance/allergy_intolerance_fhir_path_json_patch_test'
+require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_substance_test'
+require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_status_test'
+require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_manifestation_test'
+require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_comment_test'
+require_relative 'allergy_intolerance/allergy_intolerance_form_item_new_adverse_reaction_risks_test'
+require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -78,6 +84,12 @@ read succeeds.
       test from: :smart_health_checks_v040_allergy_intolerance_reference_resolution_test
       test from: :smart_health_checks_v040_allergy_intolerance_create_test
       test from: :smart_health_checks_v040_allergy_intolerance_fhirpath_json_patch_test
+      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_substance_test
+      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_status_test
+      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_manifestation_test
+      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_comment_test
+      test from: :smart_health_checks_v040_allergy_intolerance_form_item_new_adverse_reaction_risks_test
+      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_test
     end
   end
 end

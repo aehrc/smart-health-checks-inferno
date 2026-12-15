@@ -303,6 +303,16 @@
   :file_name: shc_blood_pressure_reference_resolution_test.rb
 - :id: smart_health_checks_v040_shc_blood_pressure_create_test
   :file_name: shc_blood_pressure_create_test.rb
+- :id: smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_last_result_value_systolic_test
+  :file_name: shc_blood_pressure_form_item_blood_pressure_last_result_value_systolic_test.rb
+- :id: smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_last_result_value_diastolic_test
+  :file_name: shc_blood_pressure_form_item_blood_pressure_last_result_value_diastolic_test.rb
+- :id: smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_last_result_date_test
+  :file_name: shc_blood_pressure_form_item_blood_pressure_last_result_date_test.rb
+- :id: smart_health_checks_v040_shc_blood_pressure_form_item_cvd_risk_systolic_blood_pressure_test
+  :file_name: shc_blood_pressure_form_item_cvd_risk_systolic_blood_pressure_test.rb
+- :id: smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_new_result_test
+  :file_name: shc_blood_pressure_form_item_blood_pressure_new_result_test.rb
 :id: smart_health_checks_v040_shc_blood_pressure
 :file_name: shc_blood_pressure_group.rb
 :delayed_references: []

@@ -190,6 +190,16 @@
   :file_name: immunization_reference_resolution_test.rb
 - :id: smart_health_checks_v040_immunization_create_test
   :file_name: immunization_create_test.rb
+- :id: smart_health_checks_v040_immunization_form_item_vaccines_previously_given_vaccine_test
+  :file_name: immunization_form_item_vaccines_previously_given_vaccine_test.rb
+- :id: smart_health_checks_v040_immunization_form_item_vaccines_previously_given_batch_number_test
+  :file_name: immunization_form_item_vaccines_previously_given_batch_number_test.rb
+- :id: smart_health_checks_v040_immunization_form_item_vaccines_previously_given_administration_date_test
+  :file_name: immunization_form_item_vaccines_previously_given_administration_date_test.rb
+- :id: smart_health_checks_v040_immunization_form_item_vaccines_previously_given_comment_test
+  :file_name: immunization_form_item_vaccines_previously_given_comment_test.rb
+- :id: smart_health_checks_v040_immunization_form_item_vaccines_given_today_test
+  :file_name: immunization_form_item_vaccines_given_today_test.rb
 :id: smart_health_checks_v040_immunization
 :file_name: immunization_group.rb
 :delayed_references: []

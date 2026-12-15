@@ -70,7 +70,15 @@
     "generic": {
       "expectation": ["SHALL", "SHOULD", "MAY"],
       "search_params_to_ignore": ["_count", "_sort", "_include"],
-      "questionnaire_usage_tracing": false
+      "questionnaire_usage_tracing": false,
+      "register_generators": [
+        {
+          "path_to_generator": "./lib/smart_health_checks_test_kit/questionnaire_generator/generator.rb",
+          "generator_class": "SmartHealthChecksTestKit::QuestionnaireGenerator::Generator",
+          "path_to_template": "./lib/smart_health_checks_test_kit/questionnaire_generator/item_test.rb.erb",
+          "test_type": "patch"
+        }
+      ]
     },
     "profiles": {
       "https://smartforms.csiro.au/ig/StructureDefinition/SHCBloodPressure": {
