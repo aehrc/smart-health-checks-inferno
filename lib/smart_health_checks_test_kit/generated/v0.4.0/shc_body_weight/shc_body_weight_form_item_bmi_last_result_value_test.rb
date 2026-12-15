@@ -14,7 +14,7 @@ The form calculates it with this FHIRPath expression:
 \(%ObsBodyWeightValue/\(\(%ObsBodyHeightValue/100\).power\(2\)\)\).round\(1\)
 ```
 
-The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+The test checks pairs of results of one patient, each pair on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
       )
 
       id :smart_health_checks_v040_shc_body_weight_form_item_bmi_last_result_value_test

@@ -14,7 +14,7 @@ The form pre-fills it with this FHIRPath expression:
 iif\(%height.exists\(\) and %CVDHeightNewResultDate.toDate\(\) > \(%patient.birthDate + 18 years\), \(%height/100\).round\(2\), %bmiHeightDecimalPrepop\)
 ```
 
-The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+The test checks pairs of results of one patient, each pair on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
       )
 
       id :smart_health_checks_v040_shc_body_height_form_item_cvd_risk_height_test
