@@ -14,6 +14,10 @@ module LatestCompletedHealthCheckSearchSpec
       run_as_group
       input :patient_ids
 
+      test(id: :required_search) do
+        run { pass }
+      end
+
       test(id: :latest_completed_search) do
         include SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest
 
@@ -49,8 +53,8 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     Inferno::TestRunner.new(test_session:, test_run:).run(group)
   end
 
-  def result_of(test)
-    results_repo.current_result_for_test_session(test_session.id, test_id: test.id)
+  def result_of(runnable)
+    results_repo.current_result_for_test_session(test_session.id, **runnable.reference_hash)
   end
 
   it 'searches by patient, the health check questionnaire and status=completed, without _count or _sort' do
@@ -64,5 +68,19 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
       )
     ).to have_been_made.once
     expect(a_request(:any, /.*/)).to have_been_made.once
+  end
+
+  it 'is optional, because the CapabilityStatement does not list this combination of parameters' do
+    expect(search_test).to be_optional
+  end
+
+  it 'fails on a 400 from the server, and the group still passes on its required tests' do
+    stub_request(:get, %r{\A#{url}/QuestionnaireResponse})
+      .to_return(status: 400, body: FHIR::OperationOutcome.new(issue: [{ severity: 'error', code: 'not-supported' }]).to_json)
+
+    run_group('patient-a')
+
+    expect(result_of(search_test).result).to eq('fail')
+    expect(result_of(group).result).to eq('pass')
   end
 end
