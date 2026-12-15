@@ -53,13 +53,30 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
   end
 
   it 'stops generation when an item needs more than two kinds of resource' do
-    groups = %w[Patient Condition Immunization].map { |title| double(title:) }
+    groups = %w[Patient Condition Immunization].map { |title| double(title:, profile_url: "https://example.org/#{title}") }
+    pathology = double(title: 'Observation Pathology Result', profile_url: described_class::LabMatcher::PATHOLOGY_RESULT_PROFILE)
     use = InfernoSuiteGenerator::QuestionnaireUsage::ItemUse.new(link_id: 'three-groups', text: 'Three groups')
-    sources = groups.map { |group| double(groups: [group], item_uses: [use]) }
+    sources = groups.map { |group| double(form: :form, groups: [group], item_uses: [use]) }
     allow(InfernoSuiteGenerator::QuestionnaireUsage).to receive(:sources).and_return(sources)
+    allow(InfernoSuiteGenerator::QuestionnaireUsage::Query).to receive(:in).and_return([])
+    groups << pathology
 
     expect { described_class.new(ig_resources: nil, groups:).items }
       .to raise_error(/three-groups reads from 3 groups: Patient, Condition, Immunization/)
+  end
+
+  it 'maps the six laboratory items, which the tracing links to no group, to the Pathology Result group' do
+    pathology_items = items.select { |candidate| candidate.group.title == 'Observation Pathology Result' }
+
+    expect(pathology_items.to_h { |candidate| [candidate.link_id, candidate.text] }).to eq(
+      '99932a93-8135-47b2-933b-fd751b34b7af' => 'Total Cholesterol',
+      'c14b4513-1e20-461d-97f4-4631711adc65' => 'HDL Cholesterol',
+      'cvdrisk-totalhdlratio' => 'Ratio of total cholesterol to HDL cholesterol',
+      'cvdrisk-hba1c-mmol-decimal' => 'Glycated haemoglobin (HbA1c)',
+      'cvdrisk-uacr-decimal' => 'uACR',
+      'cvdrisk-egfr-decimal' => 'eGFR'
+    )
+    expect(pathology_items.map(&:earlier_group)).to all(be_nil)
   end
 
   it 'records no earlier group for an item that needs one kind of resource' do
