@@ -13,8 +13,9 @@ module SmartHealthChecksTestKit
       # or extraction template; `query` is the x-fhir-query text of a query variable.
       Binding = Data.define(:group, :source, :query, :elements)
 
-      # `bindings` are in suite order, and the test goes in the group of the last one.
-      Item = Data.define(:link_id, :text, :ancestors, :kind, :expression, :bindings) do
+      # `bindings` are in suite order, and the test goes in the group of the last one. `variables` are the FHIRPath
+      # variables in scope, outermost first.
+      Item = Data.define(:link_id, :text, :label, :ancestors, :kind, :expression, :variables, :bindings) do
         def groups = bindings.map(&:group).uniq
         def group = groups.last
         def earlier_group = groups[-2]
@@ -71,9 +72,9 @@ module SmartHealthChecksTestKit
       def item(link_id, pairs)
         source, use = pairs.first
         form_items = form_items(source.form)
-        Item.new(link_id:, text: use.text, ancestors: form_items.titled_ancestors(link_id),
+        Item.new(link_id:, text: use.text, label: form_items.label(link_id), ancestors: form_items.titled_ancestors(link_id),
                  kind: item_kind(link_id, pairs), expression: form_items.expression(link_id, use.extension),
-                 bindings: bindings(link_id, pairs))
+                 variables: form_items.variables(link_id), bindings: bindings(link_id, pairs))
       end
 
       def form_items(form)
