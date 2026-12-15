@@ -339,6 +339,50 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
         expect(result.result_message).to match(/None of the 1 matching Patient resources has all of `extension\(/)
       end
     end
+
+    {
+      'History of atrial fibrillation' => ['code'],
+      'Diabetes' => ['code'],
+      'Years since diabetes diagnosis' => ['onset.ofType(dateTime)', 'code']
+    }.each do |item_name, elements|
+      it "evaluates only the element paths of #{item_name}, never a memberOf expression" do
+        evaluated = []
+        allow(Fhirpath).to receive(:evaluate).and_wrap_original do |original, resource, expression, *rest|
+          evaluated << expression
+          original.call(resource, expression, *rest)
+        end
+
+        run_presence({ elements:, query: problem_list_query }, [problem(code: asthma, onsetDateTime: '2015-06-01')])
+
+        expect(evaluated).not_to be_empty
+        expect(evaluated).to all(satisfy { |expression| elements.include?(expression) })
+        expect(evaluated.grep(/memberOf/)).to be_empty
+      end
+    end
+
+    it "skips saying no resource matches when no problem fits the form's query" do
+      encounter_diagnosis = FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'encounter-diagnosis' }] }],
+        code: asthma
+      )
+      result = run_presence(diabetes_item, [encounter_diagnosis])
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/No Condition resources matching the form's query .*problem-list-item/)
+    end
+
+    {
+      'a problem with a code' => -> { [problem(code: asthma)] },
+      'no resources' => -> { [] },
+      'a problem without a code' => -> { [problem] }
+    }.each do |fetched, resources|
+      it "sends no request for #{fetched}" do
+        result = run_presence(diabetes_item, instance_exec(&resources))
+
+        expect(result.result).to be_in(%w[pass skip]), result.result_message
+        expect(a_request(:any, /.*/)).not_to have_been_made
+      end
+    end
   end
 
   context 'with no HTTP stubs' do
