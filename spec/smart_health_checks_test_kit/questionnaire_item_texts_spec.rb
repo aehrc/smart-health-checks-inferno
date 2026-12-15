@@ -64,6 +64,30 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       .to raise_error(/Extension #{Regexp.escape(birth_place)} is in neither the IG package nor the extension type table/)
   end
 
+  it 'stops generation when the title derived for a listed item differs from its listed name' do
+    labels = described_class::LABELS.merge('obs-bmi-newresult' => 'BMI (calculated) > New result')
+
+    expect { described_class.new(items:, ig_resources:, labels:).texts }
+      .to raise_error(/obs-bmi-newresult: "Can use Patient.birthDate \(date\), value \(Quantity\) and effective \(dateTime\) to calculate BMI \(calculated\) > New result", listed as "[^"]+ to calculate BMI > New result"/)
+  end
+
+  it 'names an item the list does not hold by the rules alone, without stopping generation' do
+    later_item = item('cvdrisk-bmi-weight-decimal').with(link_id: 'a-later-ig-item')
+
+    later_text = described_class.new(items: items + [later_item], ig_resources:).texts.find { |text| text.item.equal?(later_item) }
+
+    expect(later_text.title).to eq('Can populate value (Quantity) in Body mass index (BMI) > Weight')
+  end
+
+  it 'stops generation when an override table or the list names an item no form has' do
+    labels = described_class::LABELS.merge('a-removed-item' => 'Gone')
+    names = YAML.load_file(described_class::NAMES_FILE)
+    names['Patient'] = names['Patient'].merge('another-removed-item' => 'Can populate name (HumanName) in Gone')
+
+    expect { described_class.new(items:, ig_resources:, labels:).texts }.to raise_error(/no form has: a-removed-item/)
+    expect { described_class.new(items:, ig_resources:, names:).texts }.to raise_error(/no form has: another-removed-item/)
+  end
+
   it 'stops generation when the extension type table holds an extension no form reads' do
     extension_types = SmartHealthChecksTestKit::QuestionnaireGenerator::ProfileElements::EXTENSION_TYPES.merge('birthPlace' => 'Address')
 

@@ -1,4 +1,5 @@
-# The agreed names of the questionnaire item tests, by suite group and linkId.
+# The agreed names of the questionnaire item tests, by suite group and linkId. Generation stops when a derived
+# title differs.
 Patient:
   '17596726-34cf-4133-9960-7081e1d63558': 'Can populate name (HumanName) in Name'
   '57093a06-62f7-4b8b-8cb4-2c9f451ac851': 'Can populate name (HumanName) in Preferred name'

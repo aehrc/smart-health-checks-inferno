@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'yaml'
 require_relative 'profile_elements'
 require_relative 'title_elements'
 
@@ -8,6 +9,7 @@ module SmartHealthChecksTestKit
     # The title of each questionnaire item test.
     class ItemTexts
       Text = Data.define(:item, :title)
+      NAMES_FILE = File.join(__dir__, 'test_names.yml')
 
       # Labels of the agreed test names that the label rule does not give.
       LABELS = {
@@ -49,13 +51,18 @@ module SmartHealthChecksTestKit
       VERBS = { populate: 'Can populate %s in %s', calculate: 'Can use %s to calculate %s', show: 'Can use %s to show %s',
                 create: 'Can create %s from %s', update: 'Can update %s from %s' }.freeze
 
-      def initialize(items:, ig_resources:, extension_types: ProfileElements::EXTENSION_TYPES)
+      def initialize(items:, ig_resources:, labels: LABELS, names: YAML.load_file(NAMES_FILE),
+                     extension_types: ProfileElements::EXTENSION_TYPES)
         @items = items
+        @labels = labels
+        @names = names.values.reduce({}, :merge)
         @profile_elements = ProfileElements.new(ig_resources, extension_types:)
       end
 
       def texts
+        check_link_ids
         texts = @items.map { |item| Text.new(item:, title: title(item)) }
+        check_names(texts)
         unused = @profile_elements.unused_extension_types
         raise "Extension type table rows no form reads: #{unused.join(', ')}" if unused.any?
 
@@ -64,8 +71,22 @@ module SmartHealthChecksTestKit
 
       private
 
+      def check_link_ids
+        known = @items.map(&:link_id)
+        missing = [@labels, ELEMENTS, PRESENCE_ONLY, @names].flat_map(&:keys).uniq - known
+        raise "Questionnaire test names and overrides list items no form has: #{missing.join(', ')}" if missing.any?
+      end
+
+      def check_names(texts)
+        differences = texts.filter_map do |text|
+          listed = @names[text.item.link_id]
+          "#{text.item.link_id}: #{text.title.inspect}, listed as #{listed.inspect}" if listed && listed != text.title
+        end
+        raise "Questionnaire test titles differ from #{NAMES_FILE}:\n#{differences.join("\n")}" if differences.any?
+      end
+
       def title(item)
-        label = LABELS.fetch(item.link_id, item.label)
+        label = @labels.fetch(item.link_id, item.label)
         subject = %i[create update].include?(item.kind) ? short_title(item.group) : elements_phrase(item)
         format(VERBS.fetch(item.kind), subject, label)
       end
