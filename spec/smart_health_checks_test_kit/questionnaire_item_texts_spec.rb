@@ -130,6 +130,21 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     expect(description('17596726-34cf-4133-9960-7081e1d63558')).not_to include('older result')
   end
 
+  it 'says the three diagnosis tests check only element presence, not the diagnosis code or the status filter' do
+    diagnoses = %w[history-atrial-fibrillation-boolean 1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd cvdrisk-diabetes-years-integer]
+    note = "\n\nOnly element presence is checked, on a fetched problem: the test checks neither the diagnosis code " \
+           "nor the form's filter on active and confirmed status."
+
+    expect(diagnoses.map { |link_id| description(link_id) }).to all(end_with(note))
+  end
+
+  it 'says Sex assigned at birth checks only element presence, without the form filters on the extension' do
+    expect(description('56ef44bb-3d1d-4972-aad1-834b69185d61')).to end_with(
+      "\n\nOnly element presence is checked, on the Patient: the test does not apply the form's filters on the " \
+      "extension's type and end date."
+    )
+  end
+
   it 'says the weight that BMI > New result is calculated from is a sample' do
     expect(description('obs-bmi-newresult')).to include('The weight typed into the form is a sample of 70 kg; the height comes from the server.')
   end
