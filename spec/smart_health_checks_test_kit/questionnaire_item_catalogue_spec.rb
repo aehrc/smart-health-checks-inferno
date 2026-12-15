@@ -53,26 +53,33 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
   end
 
   # Builds a catalogue over a one-item form, whose item each of `uses` reads, as `[group title, extension]`.
-  def catalogue_of_one_item(type, uses)
-    groups = uses.map(&:first).uniq.map { |title| double(title:, profile_url: "https://example.org/#{title}") }
+  # Each use reads `reads` through the form query `query`.
+  def catalogue_of_one_item(type, uses, reads: ['code'], query: nil)
+    groups = suite_groups(uses.map(&:first).uniq)
     form = one_item_form(type)
-    stub_sources(uses.map { |title, extension| one_use_source(form, groups.find { |group| group.title == title }, extension) })
+    stub_sources(uses.map do |title, extension|
+      one_use_source(form, groups.select { |group| group.title == title }, extension, reads:, query:)
+    end)
     described_class.new(ig_resources: nil, groups: groups + [pathology_group])
   end
 
+  def suite_groups(titles)
+    titles.map { |title| double(title:, resource: title, profile_url: "https://example.org/#{title}") }
+  end
+
+  def one_use_source(form, groups, extension, reads: ['code'], query: nil)
+    use = InfernoSuiteGenerator::QuestionnaireUsage::ItemUse.new(link_id: 'the-item', text: 'The item', extension:, reads:)
+    double(form:, name: groups.first.title, query:, groups:, item_uses: [use])
+  end
+
   def pathology_group
-    double(title: 'Observation Pathology Result', profile_url: described_class::LabMatcher::PATHOLOGY_RESULT_PROFILE)
+    double(title: 'Observation Pathology Result', profile_url: SmartHealthChecksTestKit::QuestionnaireGenerator::LabMatcher::PATHOLOGY_RESULT_PROFILE)
   end
 
   def one_item_form(type)
     InfernoSuiteGenerator::QuestionnaireUsage::Form.new(
       'resourceType' => 'Questionnaire', 'item' => [{ 'linkId' => 'the-item', 'text' => 'The item', 'type' => type }]
     )
-  end
-
-  def one_use_source(form, group, extension)
-    use = InfernoSuiteGenerator::QuestionnaireUsage::ItemUse.new(link_id: 'the-item', text: 'The item', extension:)
-    double(form:, groups: [group], item_uses: [use])
   end
 
   def stub_sources(sources)
@@ -95,7 +102,27 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
   it 'stops generation when the form uses an item in two ways' do
     catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression], %w[Condition enableWhenExpression]])
 
-    expect { catalogue.items }.to raise_error(/the-item has several kinds: populate, show/)
+    expect { catalogue.items }.to raise_error(/the-item is used in several ways: initialExpression, enableWhenExpression/)
+  end
+
+  it 'stops generation when a form query links to several groups' do
+    groups = suite_groups(%w[Condition Condition])
+    stub_sources([one_use_source(one_item_form('string'), groups, 'initialExpression')])
+    catalogue = described_class.new(ig_resources: nil, groups: groups + [pathology_group])
+
+    expect { catalogue.items }.to raise_error(/the-item: Condition links to 2 groups/)
+  end
+
+  it 'stops generation when a form query filters on a parameter the populate tests cannot apply' do
+    catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression]], query: 'Condition?onset-age=5')
+
+    expect { catalogue.items }.to raise_error(ArgumentError, /no Condition element for onset-age/)
+  end
+
+  it 'stops generation when an item reads a resource but none of its elements' do
+    catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression]], reads: [])
+
+    expect { catalogue.items }.to raise_error(/the-item reads no element of Condition/)
   end
 
   it 'maps the six laboratory items, which the tracing links to no group, to the Pathology Result group' do
@@ -164,6 +191,39 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     ]
 
     expect(items.map(&:text) & out_of_scope).to be_empty
+  end
+
+  it "records an item's titled ancestors and expression in the assembled form" do
+    expect(item('obs-weight-lastresult')).to have_attributes(
+      ancestors: ['Examination', 'The tabled observations will display the most recent results available from the ' \
+                                 'patient record. New observations may be added.', 'Weight'],
+      expression: '%ObsBodyWeightValue'
+    )
+    expect(item('2fee2d51-7828-4178-b8c1-35edd32ba338').ancestors).to eq(['Patient details', 'Home address', 'Home address'])
+  end
+
+  it "records the form's query, source and elements read for each group an item reads from" do
+    expect(item('obs-weight-lastresult').bindings).to contain_exactly(have_attributes(
+                                                                        group: have_attributes(title: 'Observation Body Weight'), source: 'ObsBodyWeight',
+                                                                        query: 'Observation?code=29463-7&_sort=-date&patient={{%patient.id}}', elements: %w[value.value value.system value.code]
+                                                                      ))
+    expect(item('2fee2d51-7828-4178-b8c1-35edd32ba338').bindings).to contain_exactly(have_attributes(
+                                                                                       group: have_attributes(title: 'Patient'), source: 'patient', query: nil,
+                                                                                       elements: %w[address address.use address.type address.line]
+                                                                                     ))
+  end
+
+  it 'lists status as an element of no Observation item, as the forms read it only to choose the result' do
+    observation_bindings = items.flat_map(&:bindings).select { |binding| binding.group.resource == 'Observation' }
+
+    expect(observation_bindings.flat_map(&:elements)).not_to include('status')
+  end
+
+  it 'records the form that writes a create or update item, with no expression or elements' do
+    expect(item('obs-weight-newresult')).to have_attributes(
+      expression: nil,
+      bindings: contain_exactly(have_attributes(source: 'BodyWeightTemplate', query: nil, elements: []))
+    )
   end
 
   it 'records no earlier group for an item that needs one kind of resource' do

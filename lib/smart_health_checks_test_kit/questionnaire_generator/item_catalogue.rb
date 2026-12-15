@@ -1,38 +1,23 @@
 # frozen_string_literal: true
 
 require 'inferno_suite_generator'
+require_relative '../form_query'
+require_relative 'form_items'
+require_relative 'lab_matcher'
 
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
     # The questionnaire items the SHC suite gets a test for, built at generation time from the IG's questionnaires.
     class ItemCatalogue
-      # `groups` are the suite groups the item reads from, in suite order. The test goes in the last of them.
-      Item = Data.define(:link_id, :text, :kind, :groups) do
+      # What an item reads from, or writes to, in one group. `source` names the form's query variable, launch context
+      # or extraction template; `query` is the x-fhir-query text of a query variable.
+      Binding = Data.define(:group, :source, :query, :elements)
+
+      # `bindings` are in suite order, and the test goes in the group of the last one.
+      Item = Data.define(:link_id, :text, :ancestors, :kind, :expression, :bindings) do
+        def groups = bindings.map(&:group).uniq
         def group = groups.last
         def earlier_group = groups[-2]
-      end
-
-      # No Observation profile fixes the codes of the laboratory results the forms query, so the tracing links them
-      # to no group.
-      class LabMatcher
-        PATHOLOGY_RESULT_PROFILE = 'https://smartforms.csiro.au/ig/StructureDefinition/SHCPathologyResult'
-        LOINC = 'http://loinc.org'
-        LAB_CODES = %w[14647-2 14646-4 32309-7 59261-8 32294-1 62238-1].freeze
-
-        def initialize(groups)
-          @groups = groups.select { |group| group.profile_url == PATHOLOGY_RESULT_PROFILE }
-          raise "No suite group for #{PATHOLOGY_RESULT_PROFILE} to put the laboratory items in" if @groups.empty?
-        end
-
-        def match(resource_type, codes: {}, **)
-          @groups if resource_type == 'Observation' && codes.fetch(:code, []).any? { |coding| lab?(coding) }
-        end
-
-        private
-
-        def lab?(coding)
-          [nil, LOINC].include?(coding[:system]) && LAB_CODES.include?(coding[:code])
-        end
       end
 
       KINDS = {
@@ -43,17 +28,18 @@ module SmartHealthChecksTestKit
       # Items whose answer the form computes from several values, like a BMI or a ratio, rather than takes from
       # one: their expressions are initial or calculated ones like any other.
       CALCULATED = %w[obs-bmi-lastresult obs-bmi-newresult cvdrisk-totalhdlratio].freeze
+      TEMPLATE = 'templateExtract'
 
       def initialize(ig_resources:, groups:)
         @groups = groups
         @sources = InfernoSuiteGenerator::QuestionnaireUsage.sources(ig_resources:, groups:)
         @sources += lab_sources(ig_resources)
+        @forms = {}
       end
 
       def items
         tested_uses.group_by { |_source, use| use.link_id }.map do |link_id, pairs|
-          Item.new(link_id:, text: pairs.first.last.text, kind: item_kind(link_id, pairs),
-                   groups: item_groups(link_id, pairs.map(&:first)))
+          item(link_id, in_assembled_form(pairs))
         end
       end
 
@@ -73,24 +59,36 @@ module SmartHealthChecksTestKit
 
       # A group's population context and visibility only serve the items inside it, which get their own entries.
       def container_use?(source, use)
-        use.extension != 'templateExtract' && node(source.form, use.link_id)['type'] == 'group'
+        use.extension != TEMPLATE && form_items(source.form).group?(use.link_id)
       end
 
-      def node(form, link_id)
-        @nodes ||= {}
-        @nodes[form] ||= form.nodes.to_h { |node| [node['linkId'], node] }
-        @nodes[form].fetch(link_id)
+      # The section forms and the root are assembled into one form, which holds all their items.
+      def in_assembled_form(pairs)
+        form = pairs.map { |source, _use| source.form }.max_by { |candidate| form_items(candidate).size }
+        pairs.select { |source, _use| source.form.equal?(form) }
+      end
+
+      def item(link_id, pairs)
+        source, use = pairs.first
+        form_items = form_items(source.form)
+        Item.new(link_id:, text: use.text, ancestors: form_items.titled_ancestors(link_id),
+                 kind: item_kind(link_id, pairs), expression: form_items.expression(link_id, use.extension),
+                 bindings: bindings(link_id, pairs))
+      end
+
+      def form_items(form)
+        @forms[form] ||= FormItems.new(form)
       end
 
       def item_kind(link_id, pairs)
-        kinds = pairs.map { |source, use| use_kind(link_id, source, use) }.uniq
-        raise "Questionnaire item #{link_id} has several kinds: #{kinds.join(', ')}" unless kinds.one?
+        ways = pairs.map { |source, use| [use.extension, use_kind(link_id, source, use)] }.uniq
+        raise "Questionnaire item #{link_id} is used in several ways: #{ways.map(&:first).join(', ')}" unless ways.one?
 
-        kinds.first
+        ways.first.last
       end
 
       def use_kind(link_id, source, use)
-        return template_kind(source) if use.extension == 'templateExtract'
+        return template_kind(source) if use.extension == TEMPLATE
         return :calculate if CALCULATED.include?(link_id)
 
         KINDS.fetch(use.extension) { raise "Questionnaire item #{link_id}: no test kind for its #{use.extension}" }
@@ -101,11 +99,37 @@ module SmartHealthChecksTestKit
         patch ? :update : :create
       end
 
-      def item_groups(link_id, sources)
-        groups = sources.flat_map(&:groups).uniq.sort_by { |group| @groups.index(group) }
-        raise "Questionnaire item #{link_id} reads from #{groups.size} groups: #{groups.map(&:title).join(', ')}" if groups.size > 2
+      def bindings(link_id, pairs)
+        bindings = pairs.group_by(&:first).map { |source, uses| item_binding(link_id, source, uses.map(&:last)) }
+        at_most_two_groups(link_id, bindings.map(&:group).uniq)
+        bindings.sort_by { |binding| @groups.index(binding.group) }
+      end
 
-        groups
+      def at_most_two_groups(link_id, groups)
+        return if groups.size <= 2
+
+        raise "Questionnaire item #{link_id} reads from #{groups.size} groups: #{groups.map(&:title).join(', ')}"
+      end
+
+      def item_binding(link_id, source, uses)
+        raise "Questionnaire item #{link_id}: #{source.name} links to #{source.groups.size} groups" unless source.groups.one?
+
+        group = source.groups.first
+        binding = Binding.new(group:, source: source.name, query: source.query&.to_s, elements: elements(group, uses))
+        check_readable(link_id, binding) unless uses.first.extension == TEMPLATE
+        binding
+      end
+
+      # The populate tests pick resources with FormQuery and look for these elements; an item they cannot check
+      # would raise at run time or pass on no element.
+      def check_readable(link_id, binding)
+        FormQuery.new(binding.query || binding.group.resource)
+        raise "Questionnaire item #{link_id} reads no element of #{binding.source}" if binding.elements.empty?
+      end
+
+      def elements(group, uses)
+        elements = uses.flat_map(&:reads).uniq
+        group.resource == 'Observation' ? elements - ['status'] : elements
       end
     end
   end
