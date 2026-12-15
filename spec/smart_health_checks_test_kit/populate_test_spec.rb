@@ -97,6 +97,23 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     expect(result.result_message).to match(/None of the 2 matching Observation resources can fill this item/)
   end
 
+  it 'passes Abatement date from a confirmed problem through its item population context' do
+    item = {
+      expression: '%ConditionRepeat.abatement.ofType(dateTime).toString().substring(0,10).toDate()',
+      source: 'Condition',
+      query: 'Condition?patient={{%patient.id}}&category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item',
+      variables: [{ name: 'ConditionRepeat',
+                    expression: "%Condition.entry.resource.where(verificationStatus.coding.all(code.empty() or code='confirmed'))" }]
+    }
+    resolved = FHIR::Condition.new(
+      category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'problem-list-item' }] }],
+      verificationStatus: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-ver-status', code: 'confirmed' }] },
+      abatementDateTime: '2024-03-01'
+    )
+
+    expect(run_with(item, [resolved]).result).to eq('pass')
+  end
+
   context 'when fhirpath-rb cannot evaluate the expression' do
     let(:condition_item) do
       {
@@ -182,6 +199,22 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
       result = run_with(closing_the_gap_item, [patient])
 
       expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'passes No fixed address through its item population context' do
+      item = {
+        expression: "%HomeAddressRepeat.extension('http://hl7.org.au/fhir/StructureDefinition/no-fixed-address').value",
+        source: 'patient',
+        type: 'Patient',
+        variables: [{ name: 'HomeAddressRepeat',
+                      expression: "%patient.address.where(all(use='home' and (type.empty() or type!='postal')))" }]
+      }
+      homeless = FHIR::Patient.new(
+        address: [{ use: 'home',
+                    extension: [{ url: 'http://hl7.org.au/fhir/StructureDefinition/no-fixed-address', valueBoolean: true }] }]
+      )
+
+      expect(run_with(item, [homeless]).result).to eq('pass')
     end
 
     it 'skips Pensioner Card Number from a Patient without one' do
