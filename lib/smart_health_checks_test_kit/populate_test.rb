@@ -19,11 +19,33 @@ module SmartHealthChecksTestKit
       skip_if !filled, unfilled_message(resources, expression)
     end
 
+    # Pairs each resource of this group with each resource that an earlier group saved in this run. `own` and `earlier`
+    # take `source` with `query` or `type` as above; `earlier` also takes that group's `scratch_key` and `group` title.
+    # `answers` are typed answers by linkId, such as `{ 'obs-weight-newresult' => { 'valueDecimal' => 70 } }`.
+    def perform_paired_populate_test(expression:, own:, earlier:, variables: [], answers: {})
+      pairs = fetched_resources(FormQuery.new(own[:query] || own[:type]))
+              .product(saved_resources(earlier[:scratch_key], FormQuery.new(earlier[:query] || earlier[:type])))
+      context = questionnaire_response(answers)
+
+      pairs.each do |own_resource, earlier_resource|
+        env = { own[:source] => bound_data(own_resource, own[:query]),
+                earlier[:source] => bound_data(earlier_resource, earlier[:query]) }
+        value = evaluate(expression, env, variables, context)
+        pass "`#{expression}` gives #{value.join(', ')}." unless value.empty?
+      end
+      skip unfilled_pairs_message(pairs, expression)
+    end
+
     private
 
     def unfilled_message(resources, expression)
       "None of the #{resources.length} matching #{resources.first['resourceType']} resources can fill this item: " \
         "`#{expression}` gives no value for any of them."
+    end
+
+    def unfilled_pairs_message(pairs, expression)
+      types = pairs.first.map { |resource| resource['resourceType'] }.join(' and ')
+      "None of the #{pairs.length} #{types} pairs can fill this item: `#{expression}` gives no value for any of them."
     end
 
     def no_match_message(resource_type, query)
@@ -35,6 +57,15 @@ module SmartHealthChecksTestKit
       (scratch_resources[:all] || []).map(&:to_hash).select { |resource| form_query.matches?(resource) }
     end
 
+    def saved_resources(scratch_key, form_query)
+      (scratch.dig(scratch_key, :all) || []).map(&:to_hash).select { |resource| form_query.matches?(resource) }
+    end
+
+    def questionnaire_response(answers)
+      items = answers.map { |link_id, answer| { 'linkId' => link_id, 'answer' => [answer] } }
+      { 'resourceType' => 'QuestionnaireResponse', 'item' => items }
+    end
+
     # A query variable holds the search Bundle the form would receive; a launch context holds the resource itself.
     def bound_data(resource, query)
       return resource unless query
@@ -42,18 +73,18 @@ module SmartHealthChecksTestKit
       { 'resourceType' => 'Bundle', 'type' => 'searchset', 'entry' => [{ 'resource' => resource }] }
     end
 
-    def evaluate(expression, env, variables)
+    def evaluate(expression, env, variables, context = {})
       definitions = variables.to_h { |variable| variable.values_at(:name, :expression) }
-      fhirpath(expression, bind_reads(expression, env, definitions), 'the item expression')
+      fhirpath(expression, bind_reads(expression, env, definitions, context), 'the item expression', context)
     end
 
     # Evaluating only what the expression reads keeps a form variable fhirpath-rb cannot handle from failing unrelated items.
-    def bind_reads(expression, env, definitions)
+    def bind_reads(expression, env, definitions, context)
       references(expression).reduce(env) do |bound, name|
         next bound if bound.key?(name) || !definitions.key?(name)
 
-        bound = bind_reads(definitions[name], bound, definitions)
-        bound.merge(name => fhirpath(definitions[name], bound, "variable #{name}"))
+        bound = bind_reads(definitions[name], bound, definitions, context)
+        bound.merge(name => fhirpath(definitions[name], bound, "variable #{name}", context))
       end
     end
 
@@ -61,8 +92,8 @@ module SmartHealthChecksTestKit
       expression.gsub(/'(?:[^'\\]|\\.)*'/, '').scan(/%(?:`([^`]+)`|(\w+))/).map { |names| names.compact.first }.uniq
     end
 
-    def fhirpath(expression, env, label)
-      Fhirpath.evaluate({}, expression, env, Fhirpath::Models['r4'])
+    def fhirpath(expression, env, label, context)
+      Fhirpath.evaluate(context, expression, env, Fhirpath::Models['r4'])
     rescue StandardError => e
       skip "fhirpath-rb could not evaluate #{label} `#{expression}`, so this item cannot be checked: #{e.message}"
     end
