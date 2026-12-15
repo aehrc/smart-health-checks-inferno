@@ -52,17 +52,50 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     expect(groups).to eq(two_resource_items)
   end
 
-  it 'stops generation when an item needs more than two kinds of resource' do
-    groups = %w[Patient Condition Immunization].map { |title| double(title:, profile_url: "https://example.org/#{title}") }
-    pathology = double(title: 'Observation Pathology Result', profile_url: described_class::LabMatcher::PATHOLOGY_RESULT_PROFILE)
-    use = InfernoSuiteGenerator::QuestionnaireUsage::ItemUse.new(link_id: 'three-groups', text: 'Three groups')
-    sources = groups.map { |group| double(form: :form, groups: [group], item_uses: [use]) }
+  # Builds a catalogue over a one-item form, whose item each of `uses` reads, as `[group title, extension]`.
+  def catalogue_of_one_item(type, uses)
+    groups = uses.map(&:first).uniq.map { |title| double(title:, profile_url: "https://example.org/#{title}") }
+    form = one_item_form(type)
+    stub_sources(uses.map { |title, extension| one_use_source(form, groups.find { |group| group.title == title }, extension) })
+    described_class.new(ig_resources: nil, groups: groups + [pathology_group])
+  end
+
+  def pathology_group
+    double(title: 'Observation Pathology Result', profile_url: described_class::LabMatcher::PATHOLOGY_RESULT_PROFILE)
+  end
+
+  def one_item_form(type)
+    InfernoSuiteGenerator::QuestionnaireUsage::Form.new(
+      'resourceType' => 'Questionnaire', 'item' => [{ 'linkId' => 'the-item', 'text' => 'The item', 'type' => type }]
+    )
+  end
+
+  def one_use_source(form, group, extension)
+    use = InfernoSuiteGenerator::QuestionnaireUsage::ItemUse.new(link_id: 'the-item', text: 'The item', extension:)
+    double(form:, groups: [group], item_uses: [use])
+  end
+
+  def stub_sources(sources)
     allow(InfernoSuiteGenerator::QuestionnaireUsage).to receive(:sources).and_return(sources)
     allow(InfernoSuiteGenerator::QuestionnaireUsage::Query).to receive(:in).and_return([])
-    groups << pathology
+  end
 
-    expect { described_class.new(ig_resources: nil, groups:).items }
-      .to raise_error(/three-groups reads from 3 groups: Patient, Condition, Immunization/)
+  it 'stops generation when an item needs more than two kinds of resource' do
+    catalogue = catalogue_of_one_item('decimal', %w[Patient Condition Immunization].map { |title| [title, 'calculatedExpression'] })
+
+    expect { catalogue.items }.to raise_error(/the-item reads from 3 groups: Patient, Condition, Immunization/)
+  end
+
+  it 'stops generation when the form uses an item in a way no test kind covers' do
+    catalogue = catalogue_of_one_item('string', [%w[Condition answerExpression]])
+
+    expect { catalogue.items }.to raise_error(/the-item: no test kind for its answerExpression/)
+  end
+
+  it 'stops generation when the form uses an item in two ways' do
+    catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression], %w[Condition enableWhenExpression]])
+
+    expect { catalogue.items }.to raise_error(/the-item has several kinds: populate, show/)
   end
 
   it 'maps the six laboratory items, which the tracing links to no group, to the Pathology Result group' do
@@ -77,6 +110,30 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
       'cvdrisk-egfr-decimal' => 'eGFR'
     )
     expect(pathology_items.map(&:earlier_group)).to all(be_nil)
+  end
+
+  it 'tells what the form does with each item' do
+    kinds = {
+      'obs-weight-lastresult' => :populate,
+      'history-atrial-fibrillation-boolean' => :populate,
+      'obs-bmi-lastresult' => :calculate,
+      'obs-bmi-newresult' => :calculate,
+      'cvdrisk-totalhdlratio' => :calculate,
+      '96dc7c22-d003-459c-8a56-f6cd182fc077' => :show,
+      'obs-weight-newresult' => :create,
+      'allergysummary' => :update
+    }
+
+    expect(kinds.keys.to_h { |link_id| [link_id, item(link_id)&.kind] }).to eq(kinds)
+  end
+
+  it 'gives no entry to a group item that only sets the population context or visibility of its children' do
+    containers = %w[
+      vaccinesprevious f1262ade-843c-4eba-a86d-51a9c97d134b edc081ea-b5ba-4234-9234-8ee598c2f95f
+      c22390d3-1be6-4fd1-b775-6443b7239a6b df1475ea-bf7e-4bf0-a69f-7f9608c3ed3c
+    ]
+
+    expect(items.map(&:link_id) & containers).to be_empty
   end
 
   it 'records no earlier group for an item that needs one kind of resource' do

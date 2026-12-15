@@ -7,7 +7,7 @@ module SmartHealthChecksTestKit
     # The questionnaire items the SHC suite gets a test for, built at generation time from the IG's questionnaires.
     class ItemCatalogue
       # `groups` are the suite groups the item reads from, in suite order. The test goes in the last of them.
-      Item = Data.define(:link_id, :text, :groups) do
+      Item = Data.define(:link_id, :text, :kind, :groups) do
         def group = groups.last
         def earlier_group = groups[-2]
       end
@@ -35,6 +35,15 @@ module SmartHealthChecksTestKit
         end
       end
 
+      KINDS = {
+        'initialExpression' => :populate,
+        'calculatedExpression' => :populate,
+        'enableWhenExpression' => :show
+      }.freeze
+      # Items whose answer the form computes from several values, like a BMI or a ratio, rather than takes from
+      # one: their expressions are initial or calculated ones like any other.
+      CALCULATED = %w[obs-bmi-lastresult obs-bmi-newresult cvdrisk-totalhdlratio].freeze
+
       def initialize(ig_resources:, groups:)
         @groups = groups
         @sources = InfernoSuiteGenerator::QuestionnaireUsage.sources(ig_resources:, groups:)
@@ -42,8 +51,9 @@ module SmartHealthChecksTestKit
       end
 
       def items
-        titled_uses.group_by { |_source, use| use.link_id }.map do |link_id, pairs|
-          Item.new(link_id:, text: pairs.first.last.text, groups: item_groups(link_id, pairs.map(&:first)))
+        tested_uses.group_by { |_source, use| use.link_id }.map do |link_id, pairs|
+          Item.new(link_id:, text: pairs.first.last.text, kind: item_kind(link_id, pairs),
+                   groups: item_groups(link_id, pairs.map(&:first)))
         end
       end
 
@@ -56,9 +66,39 @@ module SmartHealthChecksTestKit
         end
       end
 
-      def titled_uses
+      def tested_uses
         @sources.flat_map { |source| source.item_uses.map { |use| [source, use] } }
-                .select { |_source, use| use.text.to_s.match?(/\S/) }
+                .select { |source, use| use.text.to_s.match?(/\S/) && !container_use?(source, use) }
+      end
+
+      # A group's population context and visibility only serve the items inside it, which get their own entries.
+      def container_use?(source, use)
+        use.extension != 'templateExtract' && node(source.form, use.link_id)['type'] == 'group'
+      end
+
+      def node(form, link_id)
+        @nodes ||= {}
+        @nodes[form] ||= form.nodes.to_h { |node| [node['linkId'], node] }
+        @nodes[form].fetch(link_id)
+      end
+
+      def item_kind(link_id, pairs)
+        kinds = pairs.map { |source, use| use_kind(link_id, source, use) }.uniq
+        raise "Questionnaire item #{link_id} has several kinds: #{kinds.join(', ')}" unless kinds.one?
+
+        kinds.first
+      end
+
+      def use_kind(link_id, source, use)
+        return template_kind(source) if use.extension == 'templateExtract'
+        return :calculate if CALCULATED.include?(link_id)
+
+        KINDS.fetch(use.extension) { raise "Questionnaire item #{link_id}: no test kind for its #{use.extension}" }
+      end
+
+      def template_kind(source)
+        patch = source.lookups(nil).any? { |request, _options| request == 'patch' }
+        patch ? :update : :create
       end
 
       def item_groups(link_id, sources)
