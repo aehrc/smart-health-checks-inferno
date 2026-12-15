@@ -298,6 +298,24 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
 
       expect(result.result).to eq('pass'), result.result_message
     end
+
+    context 'with Years since diabetes diagnosis' do
+      let(:diabetes_years_item) { { elements: ['onset.ofType(dateTime)', 'code'], query: problem_list_query } }
+
+      it 'skips naming the elements when no problem has an onsetDateTime' do
+        result = run_presence(diabetes_years_item, [problem(code: asthma, onsetAge: { value: 40 }), problem(code: asthma)])
+
+        expect(result.result).to eq('skip')
+        expect(result.result_message)
+          .to eq('None of the 2 matching Condition resources has all of `onset.ofType(dateTime)`, `code`.')
+      end
+
+      it 'passes when one problem has both an onsetDateTime and a code' do
+        result = run_presence(diabetes_years_item, [problem(code: asthma), problem(code: asthma, onsetDateTime: '2015-06-01')])
+
+        expect(result.result).to eq('pass'), result.result_message
+      end
+    end
   end
 
   context 'with no HTTP stubs' do

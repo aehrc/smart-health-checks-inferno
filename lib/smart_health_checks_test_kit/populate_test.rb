@@ -22,7 +22,8 @@ module SmartHealthChecksTestKit
       filled = resources.any? do |resource|
         elements.all? { |path| !fhirpath(path, {}, "element #{path}", resource:).empty? }
       end
-      skip_if !filled, unfilled_message(resources, elements.join(' and '))
+      skip_if !filled, "None of the #{resources.length} matching #{resources.first['resourceType']} resources " \
+                       "has all of #{elements.map { |path| "`#{path}`" }.join(', ')}."
     end
 
     private
