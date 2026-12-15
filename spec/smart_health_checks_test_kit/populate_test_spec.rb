@@ -96,4 +96,19 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     expect(result.result).to eq('skip')
     expect(result.result_message).to match(/None of the 2 matching Observation resources can fill this item/)
   end
+
+  context 'with no HTTP stubs' do
+    {
+      'a fillable resource' => -> { [body_weight(valueQuantity: kilograms)] },
+      'no resources' => -> { [] },
+      'a resource that cannot fill the item' => -> { [body_weight] }
+    }.each do |fetched, resources|
+      it "sends no request for #{fetched}" do
+        result = run_with(body_weight_item, instance_exec(&resources))
+
+        expect(result.result).to be_in(%w[pass skip]), result.result_message
+        expect(a_request(:any, /.*/)).not_to have_been_made
+      end
+    end
+  end
 end
