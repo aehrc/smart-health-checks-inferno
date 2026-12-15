@@ -92,4 +92,113 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     expect(tests.count { |test| test.include?(SmartHealthChecksTestKit::RepeatResultTest) }).to eq(1)
     expect(tests.size).to eq(5)
   end
+
+  def added_test(group_file, title)
+    added_tests(group_file).find { |test| test.title == title } or raise "No test #{title.inspect} in #{group_file}"
+  end
+
+  # The test id the generated test passes to `repeat_result_of`.
+  def repeated_test_id(test)
+    repeated = nil
+    instance = test.new(scratch: {})
+    instance.define_singleton_method(:repeat_result_of) { |test_id| repeated = test_id }
+    instance.instance_eval(&test.block)
+    repeated
+  end
+
+  {
+    'shc_body_weight_group.rb' => ['Can create Body Weight from Weight > New result',
+                                   'smart_health_checks_v040_shc_body_weight_create_test'],
+    'condition_group.rb' => ['Can update Condition from Recorded problems/diagnoses',
+                             'smart_health_checks_v040_condition_fhirpath_json_patch_test']
+  }.each do |group_file, (title, source_test_id)|
+    it "makes '#{title}' repeat the result of its group's own #{source_test_id}" do
+      test = added_test(group_file, title)
+
+      expect(test).to include(SmartHealthChecksTestKit::RepeatResultTest)
+      expect(group_test_ids(self.class.generated[:without], group_file)).to include(source_test_id)
+      expect(repeated_test_id(test)).to eq(source_test_id.to_sym)
+    end
+  end
+
+  context 'when a generated populate test runs on the resources its groups fetched', :runnable do
+    let(:suite_id) { 'smart_health_checks_v040' }
+    let(:recent) { (Date.today - 30).iso8601 }
+    let(:tests_repo) { Inferno::Repositories::Tests.new }
+
+    def run_generated(test, scratch)
+      inserted = tests_repo.find(test.id).nil?
+      tests_repo.insert(test) if inserted
+      run(test, {}, scratch)
+    ensure
+      tests_repo.remove(test) if inserted
+    end
+
+    def observation(code, system: 'http://loinc.org', patient: 'pat-1', **elements)
+      FHIR::Observation.new(status: 'final', code: { coding: [{ system:, code: }] },
+                            subject: { reference: "Patient/#{patient}" }, effectiveDateTime: recent, **elements)
+    end
+
+    def quantity(value, unit)
+      { value:, unit:, system: 'http://unitsofmeasure.org', code: unit }
+    end
+
+    it 'passes Weight > Last result value from a fetched Body Weight in kg' do
+      test = added_test('shc_body_weight_group.rb', 'Can populate value (Quantity) in Weight > Last result value')
+      weight = observation('29463-7', valueQuantity: quantity(70, 'kg'))
+
+      result = run_generated(test, { shc_body_weight_resources: { all: [weight] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'passes CVD risk > Systolic blood pressure from a recent blood pressure, with no sitting blood pressure query bound' do
+      test = added_test('shc_blood_pressure_group.rb',
+                        'Can populate component:SystolicBP.value (Quantity) and effective (dateTime) in CVD risk > Systolic blood pressure')
+      blood_pressure = observation('85354-9', component: [
+                                     { code: { coding: [{ system: 'http://snomed.info/sct', code: '271649006' }] },
+                                       valueQuantity: quantity(120, 'mm[Hg]') }
+                                   ])
+
+      result = run_generated(test, { shc_blood_pressure_resources: { all: [blood_pressure] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'passes the cholesterol ratio from a Total and an HDL Cholesterol of one patient' do
+      test = added_test('shc_pathology_result_group.rb',
+                        'Can use value (Quantity) to calculate Cholesterol > Ratio of total cholesterol to HDL cholesterol')
+      results = [observation('14647-2', valueQuantity: quantity(5.2, 'mmol/L')),
+                 observation('14646-4', valueQuantity: quantity(1.3, 'mmol/L'))]
+
+      result = run_generated(test, { shc_pathology_result_resources: { all: results } })
+
+      expect(result.result).to eq('pass'), result.result_message
+      expect(result.result_message).to include('gives 4')
+    end
+
+    it 'passes BMI > New result from an adult height with the sample weight of 70 kg' do
+      test = added_test('shc_body_height_group.rb',
+                        'Can use Patient.birthDate (date), value (Quantity) and effective (dateTime) to calculate BMI > New result')
+      height = observation('8302-2', valueQuantity: quantity(170, 'cm'))
+
+      result = run_generated(test, { shc_body_height_resources: { all: [height] },
+                                     patient_resources: { all: [FHIR::Patient.new(id: 'pat-1', birthDate: '1980-01-01')] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+      expect(result.result_message).to include('gives 24.2')
+    end
+
+    it 'passes Diabetes from a fetched problem with a code, checking only element presence' do
+      test = added_test('condition_group.rb', 'Can populate code (CodeableConcept) in Diabetes')
+      problem = FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'problem-list-item' }] }],
+        code: { coding: [{ system: 'http://snomed.info/sct', code: '195967001' }] }
+      )
+
+      result = run_generated(test, { condition_resources: { all: [problem] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+  end
 end

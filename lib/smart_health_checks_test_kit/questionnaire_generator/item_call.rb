@@ -15,6 +15,8 @@ module SmartHealthChecksTestKit
       REPEAT = ['SmartHealthChecksTestKit::RepeatResultTest', 'questionnaire_tests/repeat_result_test'].freeze
       # The built-in test of the group whose result a create or update test repeats.
       SOURCE_TESTS = { create: 'create', update: 'patch' }.freeze
+      # The environment variables fhirpath-rb itself sets.
+      FHIRPATH_RB_VARIABLES = %w[context resource ucum].freeze
 
       def initialize(item)
         @item = item
@@ -40,37 +42,56 @@ module SmartHealthChecksTestKit
       def populate_call
         presence = ItemOverrides::PRESENCE_ONLY[@item.link_id]
         return Call.new(*POPULATE, :perform_presence_test, presence_arguments(presence[:paths])) if presence
-        return Call.new(*POPULATE, :perform_paired_populate_test, paired_arguments) if @item.earlier_group
 
-        Call.new(*POPULATE, :perform_populate_test, populate_arguments)
+        own, earlier = read_bindings
+        return Call.new(*POPULATE, :perform_paired_populate_test, paired_arguments(own, earlier)) if earlier
+
+        Call.new(*POPULATE, :perform_populate_test, populate_arguments(own))
       end
 
       def presence_arguments(paths)
         raise "Questionnaire item #{@item.link_id}: a presence test needs at least one element path" if paths.to_a.empty?
 
-        { elements: paths, **resources(own_binding) }
+        { elements: paths, **resources(only_binding_in(@item.group)) }
       end
 
-      def populate_arguments
-        binding = own_binding
-        { expression: @item.expression, source: binding.source, **resources(binding), variables: }
+      def populate_arguments(own)
+        raise "Questionnaire item #{@item.link_id}: only a paired test takes typed answers" if answers
+
+        { expression: @item.expression, source: own.source, **resources(own), variables: variables([own]) }
       end
 
-      def paired_arguments
-        earlier = binding_in(@item.earlier_group)
-        own = own_binding
-        { expression: @item.expression, own: { source: own.source, **resources(own) },
-          earlier: { source: earlier.source, **resources(earlier), scratch_key: scratch_key(earlier.group),
-                     group: earlier.group.title },
-          variables: }
+      def paired_arguments(own, earlier)
+        arguments = { expression: @item.expression, own: { source: own.source, **resources(own) },
+                      earlier: { source: earlier.source, **resources(earlier), scratch_key: scratch_key(earlier.group),
+                                 group: earlier.group.title },
+                      variables: variables([own, earlier]) }
+        answers ? arguments.merge(answers:) : arguments
       end
 
-      def own_binding
-        binding_in(@item.group)
+      def answers
+        ItemOverrides::SAMPLE_ANSWERS[@item.link_id]
       end
 
-      def binding_in(group)
-        @item.bindings.find { |binding| binding.group.equal?(group) }
+      # The binding of the test's own group and, for an item that pairs two results, the earlier one.
+      def read_bindings
+        paired = ItemOverrides::PAIRED_QUERIES[@item.link_id]
+        return paired.map { |source| binding_of(source) } if paired
+
+        [only_binding_in(@item.group), (only_binding_in(@item.earlier_group) if @item.earlier_group)]
+      end
+
+      def binding_of(source)
+        @item.bindings.find { |binding| binding.source == source } or
+          raise "Questionnaire item #{@item.link_id} reads no query #{source}"
+      end
+
+      def only_binding_in(group)
+        bindings = @item.bindings.select { |binding| binding.group.equal?(group) }
+        return bindings.first if bindings.one?
+
+        raise "Questionnaire item #{@item.link_id} reads #{bindings.map(&:source).join(', ')} from #{group.title}: " \
+              'list the two to pair in ItemOverrides::PAIRED_QUERIES'
       end
 
       def resources(binding)
@@ -78,19 +99,25 @@ module SmartHealthChecksTestKit
       end
 
       # The form variables the expression reads, directly or through other variables; an inner definition of a name
-      # hides an outer one, as at run time.
-      def variables
-        definitions = @item.variables.reverse.uniq { |variable| variable[:name] }.reverse
-        read = read_names(@item.expression, definitions.to_h { |variable| variable.values_at(:name, :expression) })
-        definitions.select { |variable| read.include?(variable[:name]) }
+      # hides an outer one, as at run time. A query or launch context the test does not bind, such as a query no suite
+      # group serves, gives the form nothing.
+      def variables(bound)
+        read = read_names(@item.expression)
+        unbound = read.to_a - definitions.keys - bound.map(&:source) - FHIRPATH_RB_VARIABLES
+        unbound.map { |name| { name:, expression: '{}' } } +
+          definitions.filter_map { |name, expression| { name:, expression: } if read.include?(name) }
       end
 
-      def read_names(expression, definitions, read = Set.new)
+      def definitions
+        @definitions ||= @item.variables.to_h { |variable| variable.values_at(:name, :expression) }
+      end
+
+      def read_names(expression, read = Set.new)
         InfernoSuiteGenerator::QuestionnaireUsage::Expression.new(expression).references.each do |name|
           next if read.include?(name)
 
           read << name
-          read_names(definitions[name], definitions, read) if definitions.key?(name)
+          read_names(definitions[name], read) if definitions.key?(name)
         end
         read
       end

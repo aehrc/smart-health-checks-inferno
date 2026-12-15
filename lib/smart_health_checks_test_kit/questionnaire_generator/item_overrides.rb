@@ -2,7 +2,7 @@
 
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
-    # The hand-kept parts of the questionnaire item tests' titles and descriptions, by linkId.
+    # The hand-kept parts of the questionnaire item tests, by linkId.
     module ItemOverrides
       # Labels of the agreed test names that the label rule does not give.
       LABELS = {
@@ -53,7 +53,20 @@ module SmartHealthChecksTestKit
 
       # Description notes the agreed run-time behaviour needs.
       NOTES = {
-        'obs-bmi-newresult' => ['The weight typed into the form is a sample of 70 kg; the height comes from the server.']
+        'obs-bmi-newresult' => ['The weight typed into the form is a sample of 70 kg; the height comes from the server.'],
+        'cvdrisk-totalhdlratio' => ['The test calculates the ratio from a Total Cholesterol and an HDL Cholesterol result of ' \
+                                    'one patient. It does not check the recorded ratio result the form falls back to.']
+      }.freeze
+
+      # Typed answers a test evaluates the item with, by the linkId of the answered item.
+      SAMPLE_ANSWERS = {
+        'obs-bmi-newresult' => { 'obs-weight-newresult' => { 'valueDecimal' => 70 } }
+      }.freeze
+
+      # Items that calculate from two queries of one group: the test pairs results of the two, and the form's other
+      # queries give it nothing.
+      PAIRED_QUERIES = {
+        'cvdrisk-totalhdlratio' => %w[ObsTotalCholesterol ObsHDLCholesterol]
       }.freeze
     end
   end
