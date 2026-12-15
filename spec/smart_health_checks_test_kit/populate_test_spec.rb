@@ -21,7 +21,7 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     }
   end
 
-  def populate_test(item)
+  def populate_test(item, perform)
     Class.new(Inferno::Test) do
       include SmartHealthChecksTestKit::PopulateTest
 
@@ -29,12 +29,12 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
 
       define_method(:scratch_resources) { scratch[:group_resources] ||= {} }
 
-      run { perform_populate_test(**item) }
+      run { send(perform, **item) }
     end
   end
 
-  def run_with(item, resources)
-    test = populate_test(item)
+  def run_with(item, resources, perform: :perform_populate_test)
+    test = populate_test(item, perform)
     Inferno::Repositories::Tests.new.insert(test)
     run(test, {}, { group_resources: { all: resources } })
   ensure
@@ -271,6 +271,32 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
 
       expect(result.result).to eq('skip')
       expect(result.result_message).to match(/No Observation resources matching .*code=59261-8/)
+    end
+  end
+
+  context 'with presence-only items, whose expressions fhirpath-rb cannot evaluate' do
+    let(:problem_list_query) do
+      'Condition?patient={{%patient.id}}&category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item'
+    end
+    let(:diabetes_item) { { elements: ['code'], query: problem_list_query } }
+
+    def run_presence(item, resources)
+      run_with(item, resources, perform: :perform_presence_test)
+    end
+
+    def problem(**elements)
+      FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'problem-list-item' }] }],
+        **elements
+      )
+    end
+
+    let(:asthma) { { coding: [{ system: 'http://snomed.info/sct', code: '195967001' }] } }
+
+    it 'passes Diabetes from a problem with a code that is not a diabetes code' do
+      result = run_presence(diabetes_item, [problem(code: asthma)])
+
+      expect(result.result).to eq('pass'), result.result_message
     end
   end
 

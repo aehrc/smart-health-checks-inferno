@@ -9,17 +9,30 @@ module SmartHealthChecksTestKit
     # `source` names what the form binds the data to: an x-fhir-query variable with its `query`, or a launch
     # context with its resource `type`. `variables` are the form's FHIRPath variables in scope, outermost first.
     def perform_populate_test(expression:, source:, query: nil, type: nil, variables: [])
-      form_query = FormQuery.new(query || type)
-      resources = fetched_resources(form_query)
-      skip_if resources.empty?, no_match_message(form_query.resource_type, query)
-
+      resources = matching_resources(query, type)
       filled = resources.any? do |resource|
         !evaluate(expression, { source => bound_data(resource, query) }, variables).empty?
       end
       skip_if !filled, unfilled_message(resources, expression)
     end
 
+    # For items whose expression fhirpath-rb cannot evaluate. `elements` are FHIRPath paths from the resource.
+    def perform_presence_test(elements:, query: nil, type: nil)
+      resources = matching_resources(query, type)
+      filled = resources.any? do |resource|
+        elements.all? { |path| !fhirpath(path, {}, "element #{path}", resource:).empty? }
+      end
+      skip_if !filled, unfilled_message(resources, elements.join(' and '))
+    end
+
     private
+
+    def matching_resources(query, type)
+      form_query = FormQuery.new(query || type)
+      resources = fetched_resources(form_query)
+      skip_if resources.empty?, no_match_message(form_query.resource_type, query)
+      resources
+    end
 
     def unfilled_message(resources, expression)
       "None of the #{resources.length} matching #{resources.first['resourceType']} resources can fill this item: " \
@@ -61,8 +74,8 @@ module SmartHealthChecksTestKit
       expression.gsub(/'(?:[^'\\]|\\.)*'/, '').scan(/%(?:`([^`]+)`|(\w+))/).map { |names| names.compact.first }.uniq
     end
 
-    def fhirpath(expression, env, label)
-      Fhirpath.evaluate({}, expression, env, Fhirpath::Models['r4'])
+    def fhirpath(expression, env, label, resource: {})
+      Fhirpath.evaluate(resource, expression, env, Fhirpath::Models['r4'])
     rescue StandardError => e
       skip "fhirpath-rb could not evaluate #{label} `#{expression}`, so this item cannot be checked: #{e.message}"
     end
