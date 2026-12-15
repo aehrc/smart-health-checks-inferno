@@ -27,4 +27,16 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     expect(items.map(&:link_id)).to eq(items.map(&:link_id).uniq)
     expect(item('2fee2d51-7828-4178-b8c1-35edd32ba338')).to have_attributes(text: 'Street address')
   end
+
+  it 'gives no entry to the hidden helper items, which have no text' do
+    hidden_helpers = %w[
+      allergyIntoleranceId allergysummary-status-hidden allergysummary-comment-hidden
+      medicationStatementId regularmedications-summary-current-status-hidden
+      regularmedications-summary-current-dosage-hidden regularmedications-summary-current-comment-hidden
+      conditionId medicalhistory-status-hidden medicalhistory-abatementdate-hidden
+    ]
+
+    expect(items.map(&:text)).to all(match(/\S/))
+    expect(items.map(&:link_id) & hidden_helpers).to be_empty
+  end
 end

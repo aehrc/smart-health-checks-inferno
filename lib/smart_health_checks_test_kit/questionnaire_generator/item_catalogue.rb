@@ -14,6 +14,7 @@ module SmartHealthChecksTestKit
 
       def items
         uses = @sources.flat_map { |source| source.item_uses.map { |use| [source, use] } }
+                       .select { |_source, use| use.text.to_s.match?(/\S/) }
         uses.group_by { |_source, use| use.link_id }.map do |link_id, pairs|
           Item.new(link_id:, text: pairs.first.last.text)
         end
