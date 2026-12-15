@@ -97,6 +97,37 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     expect(result.result_message).to match(/None of the 2 matching Observation resources can fill this item/)
   end
 
+  context 'when fhirpath-rb cannot evaluate the expression' do
+    let(:condition_item) do
+      {
+        expression: "%Condition.entry.resource.code.memberOf('https://healthterminologies.gov.au/fhir/ValueSet/atrial-fibrillation-1')",
+        source: 'Condition',
+        query: 'Condition?patient={{%patient.id}}&category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item'
+      }
+    end
+    let(:problem) do
+      FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'problem-list-item' }] }],
+        code: { coding: [{ system: 'http://snomed.info/sct', code: '49436004' }] }
+      )
+    end
+
+    it 'skips with the error in the message' do
+      result = run_with(condition_item, [problem])
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/Not implemented: memberOf/)
+    end
+
+    it 'skips when a variable the expression reads cannot be evaluated' do
+      item = body_weight_item.merge(variables: [{ name: 'ObsBodyWeightValue', expression: '%ObsBodyWeight.entry.resource.value.memberOf(%undefined)' }])
+      result = run_with(item, [body_weight(valueQuantity: kilograms)])
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/ObsBodyWeightValue/)
+    end
+  end
+
   context 'with the Pathology Result patient search results' do
     let(:total_cholesterol_item) do
       {

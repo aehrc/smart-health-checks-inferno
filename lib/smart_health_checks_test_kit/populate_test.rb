@@ -33,9 +33,15 @@ module SmartHealthChecksTestKit
 
     def evaluate(expression, env, variables)
       env = variables.reduce(env) do |bound, variable|
-        bound.merge(variable[:name] => Fhirpath.evaluate({}, variable[:expression], bound, Fhirpath::Models['r4']))
+        bound.merge(variable[:name] => fhirpath(variable[:expression], bound, "variable #{variable[:name]}"))
       end
+      fhirpath(expression, env, 'the item expression')
+    end
+
+    def fhirpath(expression, env, label)
       Fhirpath.evaluate({}, expression, env, Fhirpath::Models['r4'])
+    rescue StandardError => e
+      skip "fhirpath-rb could not evaluate #{label} `#{expression}`, so this item cannot be checked: #{e.message}"
     end
   end
 end
