@@ -316,6 +316,29 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
         expect(result.result).to eq('pass'), result.result_message
       end
     end
+
+    context 'with Sex assigned at birth' do
+      let(:recorded_sex_url) { 'http://hl7.org/fhir/StructureDefinition/individual-recordedSexOrGender' }
+      let(:sex_at_birth_item) { { elements: ["extension('#{recorded_sex_url}')"], type: 'Patient' } }
+
+      it 'passes from a Patient with the recordedSexOrGender extension' do
+        recorded = FHIR::Patient.new(
+          extension: [{ url: recorded_sex_url,
+                        extension: [{ url: 'value', valueCodeableConcept: { coding: [{ system: 'http://snomed.info/sct', code: '248152002' }] } }] }]
+        )
+
+        result = run_presence(sex_at_birth_item, [recorded])
+
+        expect(result.result).to eq('pass'), result.result_message
+      end
+
+      it 'skips from a Patient without the recordedSexOrGender extension' do
+        result = run_presence(sex_at_birth_item, [FHIR::Patient.new(gender: 'female')])
+
+        expect(result.result).to eq('skip')
+        expect(result.result_message).to match(/None of the 1 matching Patient resources has all of `extension\(/)
+      end
+    end
   end
 
   context 'with no HTTP stubs' do
