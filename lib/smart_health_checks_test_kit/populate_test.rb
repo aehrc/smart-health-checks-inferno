@@ -6,28 +6,39 @@ require_relative 'form_query'
 module SmartHealthChecksTestKit
   # Checks that a questionnaire item could be pre-filled from the resources its group already fetched.
   module PopulateTest
-    def perform_populate_test(expression:, source:, query:, variables: [])
-      form_query = FormQuery.new(query)
-      resources = fetched_resources.select { |resource| form_query.matches?(resource) }
-      skip_if resources.empty?,
-              "No #{form_query.resource_type} resources matching the form's query `#{query}` were found in this " \
-              "group's earlier search results."
+    # `source` names what the form binds the data to: an x-fhir-query variable with its `query`, or a launch
+    # context with its resource `type`. `variables` are the form's FHIRPath variables in scope, outermost first.
+    def perform_populate_test(expression:, source:, query: nil, type: nil, variables: [])
+      form_query = FormQuery.new(query || type)
+      resources = fetched_resources(form_query)
+      skip_if resources.empty?, no_match_message(form_query.resource_type, query)
 
       filled = resources.any? do |resource|
-        evaluate(expression, { source => search_bundle(resource) }, variables).any?
+        !evaluate(expression, { source => bound_data(resource, query) }, variables).empty?
       end
-      skip_if !filled,
-              "None of the #{resources.length} matching #{form_query.resource_type} resources can fill this item: " \
-              "`#{expression}` gives no value for any of them."
+      skip_if !filled, unfilled_message(resources, expression)
     end
 
     private
 
-    def fetched_resources
-      (scratch_resources[:all] || []).map(&:to_hash)
+    def unfilled_message(resources, expression)
+      "None of the #{resources.length} matching #{resources.first['resourceType']} resources can fill this item: " \
+        "`#{expression}` gives no value for any of them."
     end
 
-    def search_bundle(resource)
+    def no_match_message(resource_type, query)
+      matching = query ? " matching the form's query `#{query}`" : ''
+      "No #{resource_type} resources#{matching} were found in this group's earlier search results."
+    end
+
+    def fetched_resources(form_query)
+      (scratch_resources[:all] || []).map(&:to_hash).select { |resource| form_query.matches?(resource) }
+    end
+
+    # A query variable holds the search Bundle the form would receive; a launch context holds the resource itself.
+    def bound_data(resource, query)
+      return resource unless query
+
       { 'resourceType' => 'Bundle', 'type' => 'searchset', 'entry' => [{ 'resource' => resource }] }
     end
 

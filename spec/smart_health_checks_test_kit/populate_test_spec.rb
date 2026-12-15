@@ -136,6 +136,62 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     expect(result.result).to eq('pass'), result.result_message
   end
 
+  it 'leaves typed answers empty' do
+    item = {
+      expression: '%weight',
+      source: 'ObsBodyWeight',
+      query: 'Observation?code=29463-7&_sort=-date&patient={{%patient.id}}',
+      variables: [{ name: 'weight', expression: "%resource.item.where(linkId='weight').answer.value" }]
+    }
+    result = run_with(item, [body_weight(valueQuantity: kilograms)])
+
+    expect(result.result).to eq('skip')
+  end
+
+  context 'with Patient items the feasibility check could not fill from sample data' do
+    let(:pensioner_card_item) do
+      {
+        expression: "%patient.identifier.where(type.coding.exists(system='http://terminology.hl7.org/CodeSystem/v2-0203' and code='PEN')).value",
+        source: 'patient',
+        type: 'Patient'
+      }
+    end
+    let(:closing_the_gap_item) do
+      {
+        expression: "%patient.extension.where(url='http://hl7.org.au/fhir/StructureDefinition/closing-the-gap-registration').value",
+        source: 'patient',
+        type: 'Patient'
+      }
+    end
+    let(:patient) do
+      FHIR::Patient.new(
+        id: 'pat-1',
+        identifier: [{ type: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v2-0203', code: 'PEN' }] },
+                       system: 'http://ns.servicesaustralia.gov.au/pensioner-crn', value: '123456789A' }],
+        extension: [{ url: 'http://hl7.org.au/fhir/StructureDefinition/closing-the-gap-registration', valueBoolean: false }]
+      )
+    end
+
+    it 'passes Pensioner Card Number from a Patient with a PEN identifier' do
+      result = run_with(pensioner_card_item, [patient])
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'passes Closing the Gap from a Patient registered as false' do
+      result = run_with(closing_the_gap_item, [patient])
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'skips Pensioner Card Number from a Patient without one' do
+      result = run_with(pensioner_card_item, [FHIR::Patient.new(id: 'pat-2')])
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/None of the 1 matching Patient resources can fill this item/)
+    end
+  end
+
   context 'with the Pathology Result patient search results' do
     let(:total_cholesterol_item) do
       {
