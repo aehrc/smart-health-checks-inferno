@@ -12,7 +12,7 @@ module SmartHealthChecksTestKit
     class ItemTexts
       include ItemOverrides
 
-      Text = Data.define(:item, :title, :description)
+      Text = Data.define(:item, :label, :title, :description)
       NAMES_FILE = File.join(__dir__, 'test_names.yml')
 
       VERBS = { populate: 'Can populate %s in %s', calculate: 'Can use %s to calculate %s', show: 'Can use %s to show %s',
@@ -56,7 +56,7 @@ module SmartHealthChecksTestKit
         label = @labels.fetch(item.link_id, item.label)
         notes = [*NOTES[item.link_id], PRESENCE_ONLY.dig(item.link_id, :note)].compact
         description = ItemDescription.new(item, label, notes:).to_s
-        Text.new(item:, title: title(item, label), description:)
+        Text.new(item:, label:, title: title(item, label), description:)
       end
 
       def title(item, label)

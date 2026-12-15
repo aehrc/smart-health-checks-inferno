@@ -36,12 +36,16 @@ module SmartHealthChecksTestKit
       DIAGNOSIS_PRESENCE = 'Only element presence is checked, on a fetched problem: the test checks neither the diagnosis code ' \
                            "nor the form's filter on active and confirmed status."
       # Items whose expression fhirpath-rb cannot evaluate, so their tests check only that these elements are present.
+      # `elements` name them for the title; `paths` are the FHIRPath paths the test evaluates.
       PRESENCE_ONLY = {
-        'history-atrial-fibrillation-boolean' => { elements: ['code'], note: DIAGNOSIS_PRESENCE },
-        '1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd' => { elements: ['code'], note: DIAGNOSIS_PRESENCE },
-        'cvdrisk-diabetes-years-integer' => { elements: %w[onset code], note: DIAGNOSIS_PRESENCE },
+        'history-atrial-fibrillation-boolean' => { elements: ['code'], paths: ['code'], note: DIAGNOSIS_PRESENCE },
+        '1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd' => { elements: ['code'], paths: ['code'], note: DIAGNOSIS_PRESENCE },
+        'cvdrisk-diabetes-years-integer' => {
+          elements: %w[onset code], paths: ['onset.ofType(dateTime)', 'code'], note: DIAGNOSIS_PRESENCE
+        },
         '56ef44bb-3d1d-4972-aad1-834b69185d61' => {
           elements: ['extension[url=http://hl7.org/fhir/StructureDefinition/individual-recordedSexOrGender]'],
+          paths: ["extension('http://hl7.org/fhir/StructureDefinition/individual-recordedSexOrGender')"],
           note: "Only element presence is checked, on the Patient: the test does not apply the form's filters on the " \
                 "extension's type and end date."
         }
