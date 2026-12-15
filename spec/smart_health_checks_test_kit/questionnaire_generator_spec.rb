@@ -196,8 +196,8 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       tests_repo.remove(test) if inserted
     end
 
-    def observation(code, system: 'http://loinc.org', patient: 'pat-1', **elements)
-      FHIR::Observation.new(status: 'final', code: { coding: [{ system:, code: }] },
+    def observation(code, system: 'http://loinc.org', patient: 'pat-1', status: 'final', **elements)
+      FHIR::Observation.new(status:, code: { coding: [{ system:, code: }] },
                             subject: { reference: "Patient/#{patient}" }, effectiveDateTime: recent, **elements)
     end
 
@@ -261,6 +261,28 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       result = run_generated(test, { condition_resources: { all: [problem] } })
 
       expect(result.result).to eq('pass'), result.result_message
+    end
+
+    context 'with the three Smoking Status items the form shows' do
+      def smoking_status(status: 'final', **elements)
+        observation('1747861000168109', system: 'http://snomed.info/sct', status:, **elements)
+      end
+
+      def run_show_test(title, resources)
+        test = added_test('shc_smoking_status_group.rb', "Can use value (CodeableConcept) to show #{title}")
+        run_generated(test, { shc_smoking_status_resources: { all: resources } })
+      end
+
+      ['Quit status', 'How many?', 'How long as a smoker?'].each do |title|
+        it "skips #{title}, saying the form's condition is not true, when the only Smoking Status has no value" do
+          result = run_show_test(title, [smoking_status])
+
+          expect(result.result).to eq('skip')
+          expect(result.result_message)
+            .to match(/\ANone of the 1 matching Observation resources can show this item: the form's condition `%ObsTobaccoSmokingStatusValue\.exists\(.+\)` is not true for any of them\.\z/)
+          expect(result.result_message).not_to include('gives no value')
+        end
+      end
     end
   end
 end

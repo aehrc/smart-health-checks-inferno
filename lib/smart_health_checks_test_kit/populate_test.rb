@@ -10,10 +10,16 @@ module SmartHealthChecksTestKit
     # context with its resource `type`. `variables` are the form's FHIRPath variables in scope, outermost first.
     def perform_populate_test(expression:, source:, query: nil, type: nil, variables: [])
       resources = matching_resources(query, type)
-      filled = resources.any? do |resource|
-        !evaluate(expression, { source => bound_data(resource, query) }, variables).empty?
-      end
+      filled = item_values(resources, expression, source, query, variables).any? { |value| !value.empty? }
       skip_if !filled, unfilled_message(resources, expression)
+    end
+
+    # For items the form shows only where their expression is true; `false` hides them, unlike a populate item's `false`.
+    # Takes the arguments of `perform_populate_test`.
+    def perform_show_test(expression:, source:, query: nil, type: nil, variables: [])
+      resources = matching_resources(query, type)
+      shown = item_values(resources, expression, source, query, variables).any? { |value| value == [true] }
+      skip_if !shown, unshown_message(resources, expression)
     end
 
     # For items whose expression fhirpath-rb cannot evaluate. `elements` are FHIRPath paths from the resource.
@@ -80,9 +86,18 @@ module SmartHealthChecksTestKit
       sources.zip(pair).to_h { |source, resource| [source[:source], bound_data(resource, source[:query])] }
     end
 
+    def item_values(resources, expression, source, query, variables)
+      resources.lazy.map { |resource| evaluate(expression, { source => bound_data(resource, query) }, variables) }
+    end
+
     def unfilled_message(resources, expression)
       "None of the #{resources.length} matching #{resources.first['resourceType']} resources can fill this item: " \
         "`#{expression}` gives no value for any of them."
+    end
+
+    def unshown_message(resources, expression)
+      "None of the #{resources.length} matching #{resources.first['resourceType']} resources can show this item: " \
+        "the form's condition `#{expression}` is not true for any of them."
     end
 
     def unfilled_pairs_message(pairs, expression)
