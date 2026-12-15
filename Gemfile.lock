@@ -1,12 +1,13 @@
 GIT
   remote: https://github.com/hl7au/inferno_suite_generator.git
-  revision: a8d92c68d6bbfc044c9bc3ad113b5feb8fb0738b
-  branch: main
+  revision: fbaf5976b210fdcde247dc624e4d284a0fb5f3eb
+  ref: fbaf5976b210fdcde247dc624e4d284a0fb5f3eb
   specs:
     inferno_suite_generator (0.1.0)
       deep_merge (~> 1.2, >= 1.2.2)
       fhirpath-rb (>= 0.1.7)
-      inferno_core (= 1.4.4)
+      inferno_core (~> 1.4, >= 1.4.1)
+      json_schemer (~> 2.4)
       jsonpath (~> 1.1, >= 1.1.5)
 
 PATH
@@ -168,6 +169,7 @@ GEM
       bigdecimal
       fhir_models (~> 5.1)
       rice (~> 4.0)
+    hana (1.3.7)
     hanami-controller (2.0.0)
       dry-configurable (~> 1.0, < 2)
       dry-core (~> 1.0)
@@ -238,6 +240,11 @@ GEM
       aes_key_wrap
       bindata
       httpclient
+    json_schemer (2.5.0)
+      bigdecimal
+      hana (~> 1.3)
+      regexp_parser (~> 2.0)
+      simpleidn (~> 0.2)
     jsonpath (1.1.5)
       multi_json
     jwt (2.10.3)
@@ -410,6 +417,7 @@ GEM
       logger
       rack (>= 2.2.4, < 3.3)
       redis-client (>= 0.23.0, < 1)
+    simpleidn (0.3.0)
     smart_app_launch_test_kit (0.4.6)
       inferno_core (>= 0.4.2)
       json-jwt (~> 1.15.3)
@@ -542,6 +550,7 @@ CHECKSUMS
   fhir_models (5.1.0) sha256=5139aadcc372648847d648b2415911c4a2c053e57b3f02d2637ec6e3bdb2013f
   fhir_stu3_models (3.2.0) sha256=10479490abad0c67b4d9cc8e37a8bc9e7e943a9e7e75270ebb14bf3ef9ab43ab
   fhirpath-rb (0.1.7) sha256=74571c9031419e42bbbade8c07138e8dcce433e192fed481271a717b27a1bdf0
+  hana (1.3.7) sha256=5425db42d651fea08859811c29d20446f16af196308162894db208cac5ce9b0d
   hanami-controller (2.0.0) sha256=73102e86bcdd4f3e65f0c103ffa31fed6b2c8c95f9e10c71055273a78ac10ec2
   hanami-router (2.0.0) sha256=e5b261933fdf04aa06d456dd4f5e61e0dc760201c7b55b80c2d6f18a2d9adbcd
   hanami-utils (2.2.0) sha256=7884ed3ef637697487d7cb57045adec3325b9273c550a34b0d0f0332ccee5f5a
@@ -558,6 +567,7 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (2.21.2) sha256=1f1d3b7cf2b3ba1a69beca0bb6db13d5438b80bff3cd54cdaaa620b9b07c1c6a
   json-jwt (1.15.3.1) sha256=92b27378212b6aa72aba93a537eabd7f7ac7ad38e12b638863cd7727e0dcb08f
+  json_schemer (2.5.0) sha256=2f01fb4cce721a4e08dd068fc2030cffd0702a7f333f1ea2be6e8991f00ae396
   jsonpath (1.1.5) sha256=29f70467193a2dc93ab864ec3d3326d54267961acc623f487340eb9c34931dbe
   jwt (2.10.3) sha256=e4d9352fbc7309b1a7448c7dd713dfe4d8c47077af80759cdbed8f878ea0b484
   kramdown (2.5.2) sha256=1ba542204c66b6f9111ff00dcc26075b95b220b07f2905d8261740c82f7f02fa
@@ -641,6 +651,7 @@ CHECKSUMS
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   sequel (5.42.0) sha256=d7309e3f792372ffad1d06a7ff826bdefa86623a055bc2f57b344eca5c77848b
   sidekiq (7.3.10) sha256=781eb4f65ef36042534ad73d72f211283afb7fee82eec786ada4ed1972ef8e3c
+  simpleidn (0.3.0) sha256=12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
   smart_app_launch_test_kit (0.4.6) sha256=d405d13d8180964f60ba86417e0b731bead227bfb811934772454b19e6375f9b
   smart_health_checks_test_kit (0.0.3)
   smart_properties (1.17.0) sha256=f9323f8122e932341756ddec8e0ac9ec6e238408a7661508be99439ca6d6384b
