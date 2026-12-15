@@ -1,0 +1,180 @@
+# frozen_string_literal: true
+
+require 'yaml'
+require 'inferno_suite_generator'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_generator/item_catalogue'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_generator/item_texts'
+
+RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
+  def self.suite
+    @suite ||= begin
+      generator = InfernoSuiteGenerator::Generator
+      Dir.chdir(File.expand_path('../..', __dir__)) do
+        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040.json']))
+        ig_resources = generator::IGLoader.new(nil).load
+        groups = generator::IGMetadataExtractor.new(ig_resources).extract.ordered_groups.compact
+        { ig_resources:, items: SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue.new(ig_resources:, groups:).items }
+      end
+    end
+  end
+
+  let(:ig_resources) { self.class.suite[:ig_resources] }
+  let(:items) { self.class.suite[:items] }
+  let(:texts) { described_class.new(items:, ig_resources:).texts }
+
+  it 'gives the questionnaire items the 101 names of the test list, in their groups' do
+    names = YAML.load_file(File.expand_path('../../lib/smart_health_checks_test_kit/questionnaire_generator/test_names.yml', __dir__))
+    titles = texts.group_by { |text| text.item.group.title }
+                  .transform_values { |group_texts| group_texts.to_h { |text| [text.item.link_id, text.title] } }
+
+    expect(names.values.sum(&:size)).to eq(101)
+    expect(titles).to eq(names)
+  end
+
+  def item(link_id)
+    items.find { |candidate| candidate.link_id == link_id }
+  end
+
+  # The catalogue with one item changed to read `reads` from its group instead.
+  def items_reading(link_id, reads)
+    changed = item(link_id)
+    changed = changed.with(bindings: changed.bindings.map { |binding| binding.with(elements: reads) })
+    items.map { |candidate| candidate.link_id == link_id ? changed : candidate }
+  end
+
+  it 'types the six extensions defined outside the IG package from the extension type table' do
+    titles = texts.to_h { |text| [text.item.link_id, text.title] }
+
+    expect(titles.values_at('8acde9f8-7a91-4f0c-9216-38531ec984ef', '83814495-3a81-43f4-88df-42186cce516a',
+                            '311d83bb-f22e-4f60-9b50-b6e38dd2059b', '540b1034-7c9a-4aba-a9ef-afb77d445a58',
+                            'f669a4fe-4818-429a-8847-d20da88d2bb3', '56ef44bb-3d1d-4972-aad1-834b69185d61'))
+      .to eq(['Can populate indigenousStatus (Coding) in Aboriginal and/or Torres Strait Islander status',
+              'Can populate closingTheGapRegistration (boolean) in Registered for Closing the Gap PBS Co-payment Measure (CTG)',
+              'Can populate noFixedAddress (boolean) in Home address > No fixed address',
+              'Can populate individualPronouns (CodeableConcept) in Preferred pronouns',
+              'Can populate genderIdentity (CodeableConcept) in Gender identity',
+              'Can populate recordedSexOrGender (CodeableConcept) in Sex assigned at birth'])
+  end
+
+  it 'stops generation, naming the extension, when a form reads an extension in neither the IG package nor the table' do
+    birth_place = 'http://hl7.org/fhir/StructureDefinition/patient-birthPlace'
+    changed = items_reading('8acde9f8-7a91-4f0c-9216-38531ec984ef', ["extension[url=#{birth_place}].value"])
+
+    expect { described_class.new(items: changed, ig_resources:).texts }
+      .to raise_error(/Extension #{Regexp.escape(birth_place)} is in neither the IG package nor the extension type table/)
+  end
+
+  it 'stops generation when the title derived for a listed item differs from its listed name' do
+    labels = described_class::LABELS.merge('obs-bmi-newresult' => 'BMI (calculated) > New result')
+
+    expect { described_class.new(items:, ig_resources:, labels:).texts }
+      .to raise_error(/obs-bmi-newresult: "Can use Patient.birthDate \(date\), value \(Quantity\) and effective \(dateTime\) to calculate BMI \(calculated\) > New result", listed as "[^"]+ to calculate BMI > New result"/)
+  end
+
+  it 'names an item the list does not hold by the rules alone, without stopping generation' do
+    later_item = item('cvdrisk-bmi-weight-decimal').with(link_id: 'a-later-ig-item')
+
+    later_text = described_class.new(items: items + [later_item], ig_resources:).texts.find { |text| text.item.equal?(later_item) }
+
+    expect(later_text.title).to eq('Can populate value (Quantity) in Body mass index (BMI) > Weight')
+  end
+
+  it 'stops generation when an override table or the list names an item no form has' do
+    labels = described_class::LABELS.merge('a-removed-item' => 'Gone')
+    names = YAML.load_file(described_class::NAMES_FILE)
+    names['Patient'] = names['Patient'].merge('another-removed-item' => 'Can populate name (HumanName) in Gone')
+
+    expect { described_class.new(items:, ig_resources:, labels:).texts }.to raise_error(/no form has: a-removed-item/)
+    expect { described_class.new(items:, ig_resources:, names:).texts }.to raise_error(/no form has: another-removed-item/)
+  end
+
+  def description(link_id)
+    texts.find { |text| text.item.link_id == link_id }.description
+  end
+
+  it 'describes an item by its label and section, what the form does with it and its FHIRPath expression' do
+    expect(description('obs-weight-lastresult')).to eq(<<~MARKDOWN.chomp)
+      Form item **Weight > Last result value**, in the Examination section.
+      The form pre-fills it with this FHIRPath expression:
+
+      ```
+      %ObsBodyWeightValue
+      ```
+
+      The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+    MARKDOWN
+  end
+
+  it 'holds the FHIRPath expression of every item the form fills or shows in a code block' do
+    reading_texts = texts.select { |text| %i[populate calculate show].include?(text.item.kind) }
+
+    expect(reading_texts.size).to eq(85)
+    expect(reading_texts).to all(satisfy { |text| text.description.include?("```\n#{text.item.expression}\n```") })
+  end
+
+  it 'says where the form calculates an item or shows it' do
+    expect(description('obs-bmi-lastresult')).to include('The form calculates it with this FHIRPath expression:')
+    expect(description('96dc7c22-d003-459c-8a56-f6cd182fc077')).to include('The form shows it when this FHIRPath expression is true:')
+  end
+
+  it 'keeps every description to a few lines' do
+    prose_lines = texts.to_h do |text|
+      [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
+    end
+
+    expect(prose_lines.values.max).to be <= 4
+  end
+
+  it 'says an older result can pass only where the form reads the latest of a sorted search' do
+    expect(description('cvdrisk-hba1c-mmol-decimal')).to include('it can pass on an older result')
+    expect(description('17596726-34cf-4133-9960-7081e1d63558')).not_to include('older result')
+  end
+
+  it 'says the three diagnosis tests check only element presence, not the diagnosis code or the status filter' do
+    diagnoses = %w[history-atrial-fibrillation-boolean 1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd cvdrisk-diabetes-years-integer]
+    note = "\n\nOnly element presence is checked, on a fetched problem: the test checks neither the diagnosis code " \
+           "nor the form's filter on active and confirmed status."
+
+    expect(diagnoses.map { |link_id| description(link_id) }).to all(end_with(note))
+  end
+
+  it 'says Sex assigned at birth checks only element presence, without the form filters on the extension' do
+    expect(description('56ef44bb-3d1d-4972-aad1-834b69185d61')).to end_with(
+      "\n\nOnly element presence is checked, on the Patient: the test does not apply the form's filters on the " \
+      "extension's type and end date."
+    )
+  end
+
+  it 'says the weight that BMI > New result is calculated from is a sample' do
+    expect(description('obs-bmi-newresult')).to include('The weight typed into the form is a sample of 70 kg; the height comes from the server.')
+  end
+
+  it "says the resource a create or update test sends is a sample, not the form's own output" do
+    writing_texts = texts.select { |text| %i[create update].include?(text.item.kind) }
+
+    expect(writing_texts.size).to eq(16)
+    expect(description('obs-weight-newresult')).to eq(<<~MARKDOWN.chomp)
+      Form item **Weight > New result**, in the Examination section.
+      The form creates a Body Weight from its answers.
+
+      This test repeats the result of this group's create test. The resource that test sends is a sample from the test kit's data, not the form's own output.
+    MARKDOWN
+    expect(description('allergysummary')).to include(
+      "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
+      "test kit's data or the Extra Transaction Bundle input, not the form's own output."
+    )
+    expect(writing_texts.map(&:description)).to all(include("is a sample from the test kit's data").and(end_with(", not the form's own output.")))
+  end
+
+  it 'names a created resource type that starts with a vowel with "an"' do
+    expect(description('allergynew')).to include('The form creates an AllergyIntolerance from its answers.')
+    expect(description('vaccinestoday')).to include('The form creates an Immunization from its answers.')
+  end
+
+  it 'stops generation when the extension type table holds an extension no form reads' do
+    extension_types = SmartHealthChecksTestKit::QuestionnaireGenerator::ProfileElements::EXTENSION_TYPES.merge('birthPlace' => 'Address')
+
+    expect { described_class.new(items:, ig_resources:, extension_types:).texts }
+      .to raise_error(/Extension type table rows no form reads: birthPlace/)
+  end
+end
