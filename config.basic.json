@@ -70,7 +70,7 @@
     "generic": {
       "expectation": ["SHALL", "SHOULD", "MAY"],
       "search_params_to_ignore": ["_count", "_sort", "_include"],
-      "questionnaire_usage_tracing": true
+      "questionnaire_usage_tracing": false
     },
     "profiles": {
       "https://smartforms.csiro.au/ig/StructureDefinition/SHCBloodPressure": {
