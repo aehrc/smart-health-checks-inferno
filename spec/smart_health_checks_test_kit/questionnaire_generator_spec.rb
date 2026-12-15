@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'inferno_suite_generator'
+require 'fileutils'
 require 'open3'
 require 'stringio'
 require 'tmpdir'
@@ -11,23 +12,20 @@ require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/rep
 module QuestionnaireGeneratorSpec
   REPO_ROOT = File.expand_path('../..', __dir__)
   CONFIG_FILES = ['./config.basic.json', './config.040.json'].freeze
-end
 
-RSpec.describe 'The SHC questionnaire item test generator' do
   # Runs the suite generation of `rake smart_health_checks:generate` into `output_dir`, without the custom
   # generators when `custom` is false, and returns the generated v0.4.0 folder.
   def self.generate_suite(output_dir, custom: true)
     RSpec::Mocks.with_temporary_scope do
-      Dir.chdir(QuestionnaireGeneratorSpec::REPO_ROOT) do
-        config_files = QuestionnaireGeneratorSpec::CONFIG_FILES
-        keeper = InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.new(config_files)
+      Dir.chdir(REPO_ROOT) do
+        keeper = InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.new(CONFIG_FILES)
         main_file = File.join(output_dir, 'main.rb')
         File.write(main_file, '')
         RSpec::Mocks.allow_message(keeper, :result_folder).and_return(output_dir)
         RSpec::Mocks.allow_message(keeper, :main_file_path).and_return(main_file)
         RSpec::Mocks.allow_message(keeper, :custom_generators).and_return([]) unless custom
         RSpec::Mocks.allow_message(InfernoSuiteGenerator::Generator::GeneratorConfigKeeper, :new).and_return(keeper)
-        quietly { InfernoSuiteGenerator::Generator.generate(config_files) }
+        quietly { InfernoSuiteGenerator::Generator.generate(CONFIG_FILES) }
       end
     end
     File.join(output_dir, 'v0.4.0')
@@ -51,6 +49,17 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     }
   end
 
+  def self.remove_generated
+    @generated&.each_value { |suite_dir| FileUtils.rm_rf(File.dirname(suite_dir)) }
+    @generated = nil
+  end
+end
+
+RSpec.describe 'The SHC questionnaire item test generator' do
+  after(:context) do
+    QuestionnaireGeneratorSpec.remove_generated
+  end
+
   def group_test_ids(suite_dir, group_file)
     File.read(File.join(suite_dir, group_file)).scan(/^\s*test from: :(\w+)/).flatten
   end
@@ -61,13 +70,13 @@ RSpec.describe 'The SHC questionnaire item test generator' do
   end
 
   def group_files
-    Dir.children(self.class.generated[:without]).grep(/_group\.rb\z/).sort
+    Dir.children(QuestionnaireGeneratorSpec.generated[:without]).grep(/_group\.rb\z/).sort
   end
 
   # The tests the SHC generator adds to a group, in the group's order.
   def added_tests(group_file)
-    own_count = group_test_files(self.class.generated[:without], group_file).size
-    group_test_files(self.class.generated[:with], group_file).drop(own_count).map { |path| load_test(path) }
+    own_count = group_test_files(QuestionnaireGeneratorSpec.generated[:without], group_file).size
+    group_test_files(QuestionnaireGeneratorSpec.generated[:with], group_file).drop(own_count).map { |path| load_test(path) }
   end
 
   def load_test(path)
@@ -77,8 +86,8 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
   it "lists each group's questionnaire tests after all of the group's own tests" do
     groups_with_added_tests = group_files.select do |group_file|
-      own = group_test_ids(self.class.generated[:without], group_file)
-      all = group_test_ids(self.class.generated[:with], group_file)
+      own = group_test_ids(QuestionnaireGeneratorSpec.generated[:without], group_file)
+      all = group_test_ids(QuestionnaireGeneratorSpec.generated[:with], group_file)
 
       expect(all.first(own.size)).to eq(own), group_file
       all.size > own.size
@@ -169,7 +178,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       test = added_test(group_file, title)
 
       expect(test).to include(SmartHealthChecksTestKit::RepeatResultTest)
-      expect(group_test_ids(self.class.generated[:without], group_file)).to include(source_test_id)
+      expect(group_test_ids(QuestionnaireGeneratorSpec.generated[:without], group_file)).to include(source_test_id)
       expect(repeated_test_id(test)).to eq(source_test_id.to_sym)
     end
   end
