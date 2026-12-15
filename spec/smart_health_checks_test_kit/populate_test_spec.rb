@@ -97,6 +97,55 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     expect(result.result_message).to match(/None of the 2 matching Observation resources can fill this item/)
   end
 
+  context 'with the Pathology Result patient search results' do
+    let(:total_cholesterol_item) do
+      {
+        expression: '%ObsTotalCholesterolLatestCurrent.value.value',
+        source: 'ObsTotalCholesterol',
+        query: 'Observation?code=14647-2&_sort=-date&patient={{%patient.id}}',
+        variables: [
+          { name: 'ObsTotalCholesterolLatest',
+            expression: "%ObsTotalCholesterol.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()" },
+          { name: 'ObsTotalCholesterolLatestCurrent',
+            expression: '%ObsTotalCholesterolLatest.where(effective > (now() - 5 years))' }
+        ]
+      }
+    end
+    let(:hba1c_item) do
+      {
+        expression: '%hba1cMmolDecimalPrepop',
+        source: 'ObsHbA1C',
+        query: 'Observation?code=59261-8&_sort=-date&patient={{%patient.id}}',
+        variables: [
+          { name: 'ObsHbA1CLatest',
+            expression: "%ObsHbA1C.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()" },
+          { name: 'hba1cMmolDecimalPrepop',
+            expression: '%ObsHbA1CLatest.where(effective > (now() - 12 months)).value.value' }
+        ]
+      }
+    end
+    let(:mmol_per_litre) { { value: 5.2, unit: 'mmol/L', system: 'http://unitsofmeasure.org', code: 'mmol/L' } }
+    let(:pathology_results) do
+      [
+        observation(code: '14647-2', valueQuantity: mmol_per_litre, effectiveDateTime: recent),
+        observation(code: '2093-3', valueQuantity: mmol_per_litre, effectiveDateTime: recent)
+      ]
+    end
+
+    it 'passes Total Cholesterol from the result with its LOINC code' do
+      result = run_with(total_cholesterol_item, pathology_results)
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'skips HbA1c when no result has its LOINC code' do
+      result = run_with(hba1c_item, pathology_results)
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/No Observation resources matching .*code=59261-8/)
+    end
+  end
+
   context 'with no HTTP stubs' do
     {
       'a fillable resource' => -> { [body_weight(valueQuantity: kilograms)] },
