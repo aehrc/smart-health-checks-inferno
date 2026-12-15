@@ -62,6 +62,10 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     Inferno::TestRunner.new(test_session:, test_run:).run(group)
   end
 
+  def saved_ids
+    session_data_repo.load(test_session_id: test_session.id, name: 'saved_ids').to_s
+  end
+
   def result_of(runnable)
     results_repo.current_result_for_test_session(test_session.id, **runnable.reference_hash)
   end
@@ -103,6 +107,17 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     )
   end
 
+  it 'skips and saves nothing when the server returns only an OperationOutcome' do
+    outcome = FHIR::OperationOutcome.new(id: 'outcome', issue: [{ severity: 'warning', code: 'not-supported' }])
+    body = FHIR::Bundle.new(type: 'searchset', entry: [{ resource: outcome, search: { mode: 'outcome' } }]).to_json
+    stub_request(:get, %r{\A#{url}/QuestionnaireResponse}).to_return(status: 200, body:)
+
+    run_group('patient-a')
+
+    expect(result_of(search_test).result).to eq('skip')
+    expect(saved_ids).to eq('')
+  end
+
   it "saves every patient's results for the group's later tests" do
     { 'patient-a' => 'qr-a', 'patient-b' => 'qr-b' }.each do |patient_id, response_id|
       body = bundle_of(FHIR::QuestionnaireResponse.new(id: response_id, status: 'completed')).to_json
@@ -114,6 +129,6 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     run_group('patient-a, patient-b')
 
     expect(result_of(search_test).result).to eq('pass')
-    expect(session_data_repo.load(test_session_id: test_session.id, name: 'saved_ids')).to eq('qr-a,qr-b')
+    expect(saved_ids).to eq('qr-a,qr-b')
   end
 end

@@ -27,7 +27,7 @@ module SmartHealthChecksTestKit
                   params: { patient: patient_id, questionnaire: HEALTH_CHECK_QUESTIONNAIRE, status: 'completed' })
       assert_response_status(200)
       assert_resource_type(:bundle)
-      resource.entry.map(&:resource)
+      resource.entry.map(&:resource).select { |found| found&.resourceType == 'QuestionnaireResponse' }
     end
   end
 end
