@@ -136,6 +136,36 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     expect(items.map(&:link_id) & containers).to be_empty
   end
 
+  it 'holds the 101 items of the test list, in the groups of the list' do
+    reading_items, writing_items = items.partition { |candidate| %i[populate calculate show].include?(candidate.kind) }
+
+    expect(reading_items.map { |candidate| candidate.group.title }.tally).to eq(
+      'Patient' => 29, 'Condition' => 7, 'MedicationStatement' => 5, 'AllergyIntolerance' => 4, 'Immunization' => 4,
+      'Observation Blood Pressure' => 4, 'Observation Body Height' => 6, 'Observation Body Weight' => 4,
+      'Observation Head Circumference' => 2, 'Observation Heart Rate' => 2, 'Observation Heart Rhythm' => 2,
+      'Observation Waist Circumference' => 2, 'Observation Smoking Status' => 6, 'Observation Pathology Result' => 6,
+      'Questionnaire Response' => 2
+    )
+    expect(writing_items.map { |candidate| [candidate.group.title, candidate.kind] }.tally).to eq(
+      ['AllergyIntolerance', :create] => 1, ['Condition', :create] => 1, ['Immunization', :create] => 1,
+      ['MedicationStatement', :create] => 1, ['Observation Blood Pressure', :create] => 1,
+      ['Observation Body Height', :create] => 2, ['Observation Body Weight', :create] => 1,
+      ['Observation Head Circumference', :create] => 1, ['Observation Heart Rate', :create] => 1,
+      ['Observation Heart Rhythm', :create] => 1, ['Observation Waist Circumference', :create] => 1,
+      ['Observation Smoking Status', :create] => 1,
+      ['AllergyIntolerance', :update] => 1, ['Condition', :update] => 1, ['MedicationStatement', :update] => 1
+    )
+  end
+
+  it 'leaves out the items the test list puts out of scope' do
+    out_of_scope = [
+      'Latest available result', 'Blood pressure-lowering medicines', 'Lipid-modifying medicines',
+      'Antithrombotic medicines', 'Use of insulin within last 6 months'
+    ]
+
+    expect(items.map(&:text) & out_of_scope).to be_empty
+  end
+
   it 'records no earlier group for an item that needs one kind of resource' do
     expect(item('obs-weight-lastresult')).to have_attributes(group: have_attributes(title: 'Observation Body Weight'), earlier_group: nil)
   end
