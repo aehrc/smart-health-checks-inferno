@@ -157,12 +157,13 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       Form item **Weight > New result**, in the Examination section.
       The form creates a Body Weight from its answers.
 
-      This test repeats the result of this group's create test. The resource that test sends is a sample from the test inputs, not the form's own output.
+      This test repeats the result of this group's create test. The resource that test sends is a sample from the test kit's data, not the form's own output.
     MARKDOWN
     expect(description('allergysummary')).to include(
-      "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the test inputs, not the form's own output."
+      "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
+      "test kit's data or the Extra Transaction Bundle input, not the form's own output."
     )
-    expect(writing_texts.map(&:description)).to all(include("is a sample from the test inputs, not the form's own output."))
+    expect(writing_texts.map(&:description)).to all(include("is a sample from the test kit's data").and(end_with(", not the form's own output.")))
   end
 
   it 'names a created resource type that starts with a vowel with "an"' do

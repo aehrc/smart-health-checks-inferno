@@ -11,7 +11,9 @@ module SmartHealthChecksTestKit
       }.freeze
       LATEST = 'The test checks each fetched result on its own, so it can pass on an older result where the form, ' \
                'which reads only the latest, would show nothing.'
-      SAMPLE = "The %s that test sends is a sample from the test inputs, not the form's own output."
+      SAMPLE = "The %s that test sends is a sample from %s, not the form's own output."
+      KIT_DATA = "the test kit's data"
+      PATCH_DATA = "#{KIT_DATA} or the Extra Transaction Bundle input".freeze
 
       def initialize(item, label, notes: [])
         @item = item
@@ -31,10 +33,10 @@ module SmartHealthChecksTestKit
         case @item.kind
         when :create
           ["The form creates #{group.match?(/\A[AEIOU]/) ? 'an' : 'a'} #{group} from its answers.", '',
-           "This test repeats the result of this group's create test. #{format(SAMPLE, 'resource')}"]
+           "This test repeats the result of this group's create test. #{format(SAMPLE, 'resource', KIT_DATA)}"]
         when :update
           ["The form updates the recorded #{group} from its answers with a FHIRPath Patch.", '',
-           "This test repeats the result of this group's FHIRPath Patch test. #{format(SAMPLE, 'patch')}"]
+           "This test repeats the result of this group's FHIRPath Patch test. #{format(SAMPLE, 'patch', PATCH_DATA)}"]
         else [ACTIONS.fetch(@item.kind), '', '```', @item.expression, '```', *reading_notes]
         end
       end
