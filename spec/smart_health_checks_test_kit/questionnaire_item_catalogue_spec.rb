@@ -28,6 +28,11 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     expect(item('2fee2d51-7828-4178-b8c1-35edd32ba338')).to have_attributes(text: 'Street address')
   end
 
+  it 'is built while questionnaire usage tracing is off in the suite config' do
+    expect(items).not_to be_empty
+    expect(Registry.get(:config_keeper).questionnaire_usage_tracing?).to be(false)
+  end
+
   it 'gives no entry to the hidden helper items, which have no text' do
     hidden_helpers = %w[
       allergyIntoleranceId allergysummary-status-hidden allergysummary-comment-hidden
