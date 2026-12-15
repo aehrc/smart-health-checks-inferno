@@ -148,6 +148,8 @@ To automatically fix code style issues:
 make rubocop-fix
 ```
 
+RuboCop excludes `lib/smart_health_checks_test_kit/generated/`, which `make generate` rewrites on every run. Fix style issues in hand-written code only. Edits under `generated/` are lost on the next regeneration, and `make generate` no longer autocorrects those files.
+
 ### Building an IG Package from Source
 
 To build an IG package from a GitHub commit:
