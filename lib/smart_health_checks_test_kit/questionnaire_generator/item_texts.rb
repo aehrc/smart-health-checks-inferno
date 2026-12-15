@@ -23,6 +23,7 @@ module SmartHealthChecksTestKit
         @items = items
         @labels = labels
         @names = names.values.reduce({}, :merge)
+        @listed_groups = names.flat_map { |group, listed| listed.keys.map { |link_id| [link_id, group] } }.to_h
         @profile_elements = ProfileElements.new(ig_resources, extension_types:)
       end
 
@@ -30,6 +31,7 @@ module SmartHealthChecksTestKit
         check_link_ids
         texts = @items.map { |item| text(item) }
         check_names(texts)
+        check_groups
         unused = @profile_elements.unused_extension_types
         raise "Extension type table rows no form reads: #{unused.join(', ')}" if unused.any?
 
@@ -51,6 +53,14 @@ module SmartHealthChecksTestKit
           "#{text.item.link_id}: #{text.title.inspect}, listed as #{listed.inspect}" if listed && listed != text.title
         end
         raise "Questionnaire test titles differ from #{NAMES_FILE}:\n#{differences.join("\n")}" if differences.any?
+      end
+
+      def check_groups
+        moved = @items.filter_map do |item|
+          listed = @listed_groups[item.link_id]
+          "#{item.link_id}: in the #{item.group.title} group, listed under #{listed}" if listed && listed != item.group.title
+        end
+        raise "Questionnaire items are in other groups than #{NAMES_FILE} lists:\n#{moved.join("\n")}" if moved.any?
       end
 
       def text(item)

@@ -71,6 +71,15 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       .to raise_error(/obs-bmi-newresult: "Can use Patient.birthDate \(date\), value \(Quantity\) and effective \(dateTime\) to calculate BMI \(calculated\) > New result", listed as "[^"]+ to calculate BMI > New result"/)
   end
 
+  it 'stops generation when a listed item is in another group than the list says' do
+    gender = '418e4a02-de77-48a0-a92a-fe8fcc52b1aa'
+    names = YAML.load_file(described_class::NAMES_FILE)
+    names['Condition'] = names['Condition'].merge(gender => names['Patient'].delete(gender))
+
+    expect { described_class.new(items:, ig_resources:, names:).texts }
+      .to raise_error(/#{gender}: in the Patient group, listed under Condition/)
+  end
+
   it 'names an item the list does not hold by the rules alone, without stopping generation' do
     later_item = item('cvdrisk-bmi-weight-decimal').with(link_id: 'a-later-ig-item')
 
