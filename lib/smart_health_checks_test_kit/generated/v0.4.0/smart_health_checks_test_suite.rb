@@ -74,7 +74,6 @@ module SmartHealthChecksTestKit
 
       fhir_resource_validator do
         extend InfernoSuiteGenerator::ValidationMessageOverrides
-
         message_overrides VALIDATION_MESSAGE_OVERRIDES
 
         igs '/home/igs/0.4.0-845469b.tgz'
