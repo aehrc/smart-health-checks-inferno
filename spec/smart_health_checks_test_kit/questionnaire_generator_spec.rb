@@ -250,6 +250,17 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       expect(result.result_message).to include('gives 4')
     end
 
+    it 'skips the cholesterol ratio, without naming its own group as one to run first, when the group fetched nothing' do
+      test = added_test('shc_pathology_result_group.rb',
+                        'Can use value (Quantity) to calculate Cholesterol > Ratio of total cholesterol to HDL cholesterol')
+
+      result = run_generated(test, {})
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to start_with('No Observation resources matching the form')
+      expect(result.result_message).not_to include('Observation Pathology Result group')
+    end
+
     it 'passes BMI > New result from an adult height with the sample weight of 70 kg' do
       test = added_test('shc_body_height_group.rb',
                         'Can use Patient.birthDate (date), value (Quantity) and effective (dateTime) to calculate BMI > New result')

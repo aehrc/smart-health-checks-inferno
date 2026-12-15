@@ -194,6 +194,31 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     end
   end
 
+  context 'with Cholesterol > Ratio of total cholesterol to HDL cholesterol, which pairs two queries of its own group' do
+    let(:cholesterol_ratio_item) do
+      {
+        expression: '(%ObsTotalCholesterolLatest.value.value/%ObsHDLCholesterolLatest.value.value).round(2)',
+        own: { source: 'ObsTotalCholesterol', query: 'Observation?code=14647-2&_sort=-date&patient={{%patient.id}}' },
+        earlier: { source: 'ObsHDLCholesterol', query: 'Observation?code=14646-4&_sort=-date&patient={{%patient.id}}',
+                   scratch_key: :own_group_resources, group: 'Observation Pathology Result' },
+        variables: [
+          { name: 'ObsTotalCholesterolLatest',
+            expression: "%ObsTotalCholesterol.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()" },
+          { name: 'ObsHDLCholesterolLatest',
+            expression: "%ObsHDLCholesterol.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()" }
+        ]
+      }
+    end
+
+    it 'skips saying no resource matches, without asking to run its own group first, when the group fetched nothing' do
+      result = run_with(cholesterol_ratio_item, own: [])
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/\ANo Observation resources matching the form's query `Observation\?code=1464[67]-[24]&.*` were found in this group's earlier search results\.\z/)
+      expect(result.result_message).not_to include('Run the')
+    end
+  end
+
   context 'with BMI > New result' do
     it 'gives 24.2 from a sample weight of 70 kg and a 170 cm height measured after the patient turned 18' do
       result = run_with(bmi_new_result_item, own: [body_height('adult', 170, '2020-05-01')],

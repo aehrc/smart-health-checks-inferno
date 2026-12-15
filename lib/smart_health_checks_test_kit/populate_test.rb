@@ -36,7 +36,7 @@ module SmartHealthChecksTestKit
     # take `source` with `query` or `type` as above; `earlier` also takes that group's `scratch_key` and `group` title.
     # `answers` are typed answers by linkId, such as `{ 'obs-weight-newresult' => { 'valueDecimal' => 70 } }`.
     def perform_paired_populate_test(expression:, own:, earlier:, variables: [], answers: {})
-      saved = earlier_matches(**earlier)
+      saved = saved_matches(earlier)
       pairs = same_patient_pairs(own_matches(**own), saved, earlier[:group])
       context = questionnaire_response(answers)
 
@@ -61,6 +61,11 @@ module SmartHealthChecksTestKit
       fetched_resources(form_query).tap do |resources|
         skip_if resources.empty?, no_match_message(form_query.resource_type, query)
       end
+    end
+
+    # A pair of two queries of the test's own group names the group's own scratch_key as the earlier one.
+    def saved_matches(earlier)
+      scratch_resources.equal?(scratch[earlier[:scratch_key]]) ? own_matches(**earlier) : earlier_matches(**earlier)
     end
 
     def earlier_matches(scratch_key:, group:, query: nil, type: nil, **)
