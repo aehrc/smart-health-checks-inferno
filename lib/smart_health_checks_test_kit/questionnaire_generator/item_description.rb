@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'item_overrides'
+
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
     # The Markdown description of one questionnaire item test.
@@ -11,6 +13,8 @@ module SmartHealthChecksTestKit
       }.freeze
       LATEST = 'The test checks each fetched result on its own, so it can pass on an older result where the form, ' \
                'which reads only the latest, would show nothing.'
+      PAIRED_LATEST = 'The test checks pairs of results of one patient, each pair on its own, so it can pass on an ' \
+                      'older result where the form, which reads only the latest, would show nothing.'
       SAMPLE = "The %s that test sends is a sample from %s, not the form's own output."
       KIT_DATA = "the test kit's data"
       PATCH_DATA = "#{KIT_DATA} or the Extra Transaction Bundle input".freeze
@@ -42,8 +46,13 @@ module SmartHealthChecksTestKit
       end
 
       def reading_notes
-        notes = [(LATEST if @item.bindings.any? { |binding| binding.query.to_s.include?('_sort=') }), *@notes].compact
+        notes = [(latest if @item.bindings.any? { |binding| binding.query.to_s.include?('_sort=') }), *@notes].compact
         notes.any? ? ['', *notes] : []
+      end
+
+      # Mirrors ItemCall, which pairs the results of the item's two groups or of its PAIRED_QUERIES.
+      def latest
+        @item.earlier_group || ItemOverrides::PAIRED_QUERIES.key?(@item.link_id) ? PAIRED_LATEST : LATEST
       end
     end
   end

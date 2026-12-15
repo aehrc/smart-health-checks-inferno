@@ -139,6 +139,18 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     expect(description('17596726-34cf-4133-9960-7081e1d63558')).not_to include('older result')
   end
 
+  it 'says the tests that pair two results check pairs of results of one patient, not each fetched result on its own' do
+    paired = %w[obs-bmi-newresult obs-bmi-lastresult cvdrisk-totalhdlratio cvdrisk-bmi-height-decimal]
+    descriptions = paired.map { |link_id| description(link_id) }
+
+    expect(descriptions).to all(include(
+                                  "\n\nThe test checks pairs of results of one patient, each pair on its own, so it can pass on an " \
+                                  'older result where the form, which reads only the latest, would show nothing.'
+                                ))
+    expect(descriptions).to all(satisfy { |text| !text.include?('each fetched result on its own') })
+    expect(description('cvdrisk-hba1c-mmol-decimal')).to include('The test checks each fetched result on its own')
+  end
+
   it 'says the three diagnosis tests check only element presence, not the diagnosis code or the status filter' do
     diagnoses = %w[history-atrial-fibrillation-boolean 1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd cvdrisk-diabetes-years-integer]
     note = "\n\nOnly element presence is checked, on a fetched problem: the test checks neither the diagnosis code " \
