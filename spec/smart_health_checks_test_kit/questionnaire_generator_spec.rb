@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'inferno_suite_generator'
+require 'open3'
 require 'stringio'
 require 'tmpdir'
 require_relative '../../lib/smart_health_checks_test_kit/populate_test'
@@ -118,6 +119,31 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       'Can populate identifier.period.end (dateTime) in Medicare number > Expiry',
       'Server returns completed health checks for QuestionnaireResponse search by patient + questionnaire + status'
     )
+  end
+
+  it 'stops `rake smart_health_checks:generate` with a non-zero exit when the questionnaire item catalogue raises' do
+    Dir.mktmpdir('shc-failing-generation') do |output_dir|
+      preload = File.join(output_dir, 'raising_catalogue.rb')
+      File.write(preload, <<~RUBY)
+        require 'inferno_suite_generator'
+        require '#{QuestionnaireGeneratorSpec::REPO_ROOT}/lib/smart_health_checks_test_kit/questionnaire_generator/item_catalogue'
+
+        SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue.prepend(Module.new do
+          def items = raise('catalogue failed on purpose')
+        end)
+        InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.prepend(Module.new do
+          def result_folder = '#{output_dir}/generated/'
+          def main_file_path = '#{output_dir}/main.rb'
+        end)
+      RUBY
+      File.write(File.join(output_dir, 'main.rb'), '')
+
+      output, status = Open3.capture2e({ 'RUBYOPT' => "-r#{preload}" }, 'bundle', 'exec', 'rake', 'smart_health_checks:generate',
+                                       chdir: QuestionnaireGeneratorSpec::REPO_ROOT)
+
+      expect(status.exitstatus).not_to eq(0)
+      expect(output).to include('catalogue failed on purpose')
+    end
   end
 
   def added_test(group_file, title)
