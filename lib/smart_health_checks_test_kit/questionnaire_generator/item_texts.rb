@@ -40,7 +40,8 @@ module SmartHealthChecksTestKit
 
       def check_link_ids
         known = @items.map(&:link_id)
-        missing = [@labels, ELEMENTS, PRESENCE_ONLY, NOTES, SAMPLE_ANSWERS, PAIRED_QUERIES, @names].flat_map(&:keys).uniq - known
+        listed = [@labels, ELEMENTS, PRESENCE_ONLY, NOTES, SAMPLE_ANSWERS, PAIRED_QUERIES, @names].flat_map(&:keys)
+        missing = (listed + OPTIONAL).uniq - known
         raise "Questionnaire test names and overrides list items no form has: #{missing.join(', ')}" if missing.any?
       end
 

@@ -58,6 +58,12 @@ module SmartHealthChecksTestKit
                                     'one patient. It does not check the recorded ratio result the form falls back to.']
       }.freeze
 
+      # Items whose elements the Patient profile does not mark Must Support, so their tests are optional.
+      OPTIONAL = %w[
+        311d83bb-f22e-4f60-9b50-b6e38dd2059b eb2a59ed-9632-4df1-b5b1-1e85c3b4b7cf
+        d6253253-a124-494e-a1d8-7ce02c69ec11 c520e213-5313-42c3-860a-d30206620290
+      ].freeze
+
       # Typed answers a test evaluates the item with, by the linkId of the answered item.
       SAMPLE_ANSWERS = {
         'obs-bmi-newresult' => { 'obs-weight-newresult' => { 'valueDecimal' => 70 } }

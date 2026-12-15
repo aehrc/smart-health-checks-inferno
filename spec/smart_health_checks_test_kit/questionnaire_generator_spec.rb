@@ -108,6 +108,18 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     )
   end
 
+  it 'makes optional exactly the four tests of elements the Patient profile does not mark Must Support, and the search' do
+    optional = group_files.flat_map { |group_file| added_tests(group_file) }.select(&:optional?)
+
+    expect(optional.map(&:title)).to contain_exactly(
+      'Can populate noFixedAddress (boolean) in Home address > No fixed address',
+      'Can populate identifier.value (string) in Medicare number > Number',
+      'Can populate identifier.value (string) in Medicare number > Reference number',
+      'Can populate identifier.period.end (dateTime) in Medicare number > Expiry',
+      'Server returns completed health checks for QuestionnaireResponse search by patient + questionnaire + status'
+    )
+  end
+
   def added_test(group_file, title)
     added_tests(group_file).find { |test| test.title == title } or raise "No test #{title.inspect} in #{group_file}"
   end

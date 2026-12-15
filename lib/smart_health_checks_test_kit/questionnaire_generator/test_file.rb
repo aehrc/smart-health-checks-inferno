@@ -12,7 +12,11 @@ module SmartHealthChecksTestKit
       KIT_DIR = File.expand_path('..', __dir__)
 
       # `name` gives the test's id and class name, so it must be unique in the group.
-      Content = Data.define(:name, :title, :description, :call)
+      Content = Data.define(:name, :title, :description, :call, :optional) do
+        def initialize(name:, title:, description:, call:, optional: false)
+          super
+        end
+      end
 
       def initialize(group:, ig_metadata:, base_output_dir:, content:)
         @group = group
@@ -43,6 +47,10 @@ module SmartHealthChecksTestKit
 
       def call
         @content.call
+      end
+
+      def optional?
+        @content.optional
       end
 
       def profile
