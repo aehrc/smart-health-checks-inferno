@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'inferno_suite_generator/test_modules/create_test'
 require 'inferno_suite_generator/core/group_metadata'
 require 'inferno_suite_generator/utils/references_keeper'
@@ -12,11 +10,13 @@ module SmartHealthChecksTestKit
       title '(SHALL) Server returns correct AllergyIntolerance resource from AllergyIntolerance create interaction'
       description 'A server SHALL support the AllergyIntolerance create interaction.'
 
+      
       input :references_mapping_input,
             title: 'References Mapping',
             description: 'Mapping of references to the create resource. Format: ["Patient/patient_id1", "Medication/medication_id1"]',
             type: 'textarea',
             optional: true
+      
 
       id :smart_health_checks_v040_allergy_intolerance_create_test
 
@@ -41,11 +41,15 @@ module SmartHealthChecksTestKit
       end
 
       def resource_to_create_filter
+        
         nil
+        
       end
 
       def create_resource_overrides
+        
         {}
+        
       end
 
       run do

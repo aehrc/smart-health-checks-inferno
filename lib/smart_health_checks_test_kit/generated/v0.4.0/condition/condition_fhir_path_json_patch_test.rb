@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'inferno_suite_generator/test_modules/patch_test'
 require 'inferno_suite_generator/core/group_metadata'
 
@@ -10,6 +8,8 @@ module SmartHealthChecksTestKit
 
       title '(SHALL) Server returns correct Condition resource from Condition patch interaction (FHIRPath Patch in JSON format)'
       description 'A server SHALL support the Condition patch interaction (FHIRPath Patch in JSON format).'
+
+      
 
       id :smart_health_checks_v040_condition_fhirpath_json_patch_test
 

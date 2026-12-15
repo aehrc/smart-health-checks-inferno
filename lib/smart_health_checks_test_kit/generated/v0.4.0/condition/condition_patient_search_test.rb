@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'inferno_suite_generator/test_modules/search_test'
 require 'inferno_suite_generator/core/group_metadata'
 require 'inferno_suite_generator/utils/helpers'
@@ -22,11 +20,13 @@ none are returned, the test is skipped.
 
       id :smart_health_checks_v040_condition_patient_search_test
       optional
-
+  
       input :patient_ids,
-            title: 'Patient IDs',
-            description: 'Comma separated list of patient IDs that in sum contain all MUST SUPPORT elements',
-            default: 'baratz-toni, irvine-ronny-lawrence, italia-sofia, howe-deangelo, hayes-arianne, baby-banks-john, banks-mia-leanne'
+        title: 'Patient IDs',
+        description: 'Comma separated list of patient IDs that in sum contain all MUST SUPPORT elements',
+        default: 'baratz-toni, irvine-ronny-lawrence, italia-sofia, howe-deangelo, hayes-arianne, baby-banks-john, banks-mia-leanne'
+  
+      
 
       def self.demodata
         @demodata ||= InfernoSuiteGenerator::Generator::IGDemodata.new(
@@ -37,7 +37,7 @@ none are returned, the test is skipped.
       def self.properties
         @properties ||= InfernoSuiteGenerator::SearchTestProperties.new(
           resource_type: 'Condition',
-          search_param_names: ['patient']
+        search_param_names: ['patient']
         )
       end
 

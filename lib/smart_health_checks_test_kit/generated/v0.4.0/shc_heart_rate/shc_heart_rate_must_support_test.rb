@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'inferno_suite_generator/test_modules/must_support_test'
 require 'inferno_suite_generator/core/group_metadata'
 

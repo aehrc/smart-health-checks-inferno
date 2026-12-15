@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'inferno_suite_generator/test_modules/validation_test'
 
 module SmartHealthChecksTestKit
@@ -32,7 +30,9 @@ fail if their code/system are not found in the valueset.
       end
 
       def filter_set
+        
         []
+        
       end
 
       run do

@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'inferno_suite_generator/core/ig_demodata'
 require 'inferno_suite_generator/core/group_metadata'
 require_relative 'medication_statement/medication_statement_patient_search_test'
@@ -75,7 +73,7 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'medication_statement', 'metadata.yml'), aliases: true))
       end
-
+  
       test from: :smart_health_checks_v040_medication_statement_patient_search_test
       test from: :smart_health_checks_v040_medication_statement_status_search_test
       test from: :smart_health_checks_v040_medication_statement_patient_status_search_test
