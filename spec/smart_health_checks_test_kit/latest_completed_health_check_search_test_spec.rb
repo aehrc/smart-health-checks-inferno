@@ -93,10 +93,22 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     expect(result_of(group).result).to eq('pass')
   end
 
+  it 'skips with a message when no patient has a completed health check' do
+    stub_request(:get, %r{\A#{url}/QuestionnaireResponse}).to_return(status: 200, body: bundle_of.to_json)
+
+    run_group('patient-a, patient-b')
+
+    expect(result_of(search_test)).to have_attributes(
+      result: 'skip', result_message: a_string_including('No completed health check QuestionnaireResponse')
+    )
+  end
+
   it "saves every patient's results for the group's later tests" do
     { 'patient-a' => 'qr-a', 'patient-b' => 'qr-b' }.each do |patient_id, response_id|
-      stub_request(:get, "#{url}/QuestionnaireResponse").with(query: hash_including('patient' => patient_id))
-        .to_return(status: 200, body: bundle_of(FHIR::QuestionnaireResponse.new(id: response_id, status: 'completed')).to_json)
+      body = bundle_of(FHIR::QuestionnaireResponse.new(id: response_id, status: 'completed')).to_json
+      stub_request(:get, "#{url}/QuestionnaireResponse")
+        .with(query: hash_including('patient' => patient_id))
+        .to_return(status: 200, body:)
     end
 
     run_group('patient-a, patient-b')

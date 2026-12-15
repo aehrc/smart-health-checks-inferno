@@ -12,9 +12,12 @@ module SmartHealthChecksTestKit
     end
 
     def perform_latest_completed_health_check_search
-      patient_ids.split(',').map(&:strip).each do |patient_id|
-        (scratch_resources[:all] ||= []).concat(search_for(patient_id)).uniq!
-      end
+      patient_id_list = patient_ids.split(',').map(&:strip)
+      returned = patient_id_list.flat_map { |patient_id| search_for(patient_id) }
+      skip_if returned.empty?,
+              "No completed health check QuestionnaireResponse resources were returned for patients #{patient_id_list.join(', ')}."
+
+      (scratch_resources[:all] ||= []).concat(returned).uniq!
     end
 
     private
