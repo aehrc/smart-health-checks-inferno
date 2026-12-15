@@ -118,6 +118,34 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     expect(saved_ids).to eq('')
   end
 
+  it 'saves only the QuestionnaireResponse when the Bundle also holds an OperationOutcome' do
+    outcome = FHIR::OperationOutcome.new(id: 'outcome', issue: [{ severity: 'information', code: 'informational' }])
+    response = FHIR::QuestionnaireResponse.new(id: 'qr-a', status: 'completed')
+    body = FHIR::Bundle.new(
+      type: 'searchset',
+      entry: [{ resource: response, search: { mode: 'match' } }, { resource: outcome, search: { mode: 'outcome' } }]
+    ).to_json
+    stub_request(:get, %r{\A#{url}/QuestionnaireResponse}).to_return(status: 200, body:)
+
+    run_group('patient-a')
+
+    expect(result_of(search_test).result).to eq('pass')
+    expect(saved_ids).to eq('qr-a')
+  end
+
+  it 'ignores a Bundle entry that has no resource' do
+    response = FHIR::QuestionnaireResponse.new(id: 'qr-a', status: 'completed')
+    body = FHIR::Bundle.new(
+      type: 'searchset', entry: [{ fullUrl: "#{url}/QuestionnaireResponse/gone" }, { resource: response }]
+    ).to_json
+    stub_request(:get, %r{\A#{url}/QuestionnaireResponse}).to_return(status: 200, body:)
+
+    run_group('patient-a')
+
+    expect(result_of(search_test).result).to eq('pass')
+    expect(saved_ids).to eq('qr-a')
+  end
+
   it "saves every patient's results for the group's later tests" do
     { 'patient-a' => 'qr-a', 'patient-b' => 'qr-b' }.each do |patient_id, response_id|
       body = bundle_of(FHIR::QuestionnaireResponse.new(id: response_id, status: 'completed')).to_json
