@@ -7,7 +7,12 @@ module SmartHealthChecksTestKit
   module QuestionnaireGenerator
     # The hand-written run-time module a questionnaire item test includes, and the call its run block makes.
     class ItemCall
-      Call = Data.define(:module_name, :require_path, :method, :argument) do
+      # `inputs` are the test inputs the module reads.
+      Call = Data.define(:module_name, :require_path, :method, :argument, :inputs) do
+        def initialize(module_name:, require_path:, method:, argument: nil, inputs: [])
+          super
+        end
+
         def reads_fetched_resources? = method != :repeat_result_of
       end
 

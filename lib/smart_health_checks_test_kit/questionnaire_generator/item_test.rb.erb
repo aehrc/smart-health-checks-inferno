@@ -11,6 +11,9 @@ module <%= suite_module_name %>
       )
 
       id :<%= id %>
+<% call.inputs.each do |input| -%>
+      input :<%= input %>
+<% end -%>
 <% if scratch_key -%>
 
       def scratch_resources

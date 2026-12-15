@@ -23,11 +23,11 @@ module SmartHealthChecksTestKit
       end
 
       def id
-        "#{@ig_metadata.ig_test_id_prefix}_#{@group.reformatted_version}_#{profile}_form_item_#{@slug}_test"
+        "#{@ig_metadata.ig_test_id_prefix}_#{@group.reformatted_version}_#{profile}_#{@slug}_test"
       end
 
       def file_name
-        "#{profile}_form_item_#{@slug}_test.rb"
+        "#{profile}_#{@slug}_test.rb"
       end
 
       def write(template)
@@ -62,7 +62,7 @@ module SmartHealthChecksTestKit
       end
 
       def class_name
-        "#{Naming.upper_camel_case_for_profile(@group)}FormItem#{@slug.camelize}Test"
+        "#{Naming.upper_camel_case_for_profile(@group)}#{@slug.camelize}Test"
       end
 
       def scratch_key

@@ -4,6 +4,7 @@ require 'inferno_suite_generator'
 require 'stringio'
 require 'tmpdir'
 require_relative '../../lib/smart_health_checks_test_kit/populate_test'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/latest_completed_health_check_search_test'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/repeat_result_test'
 
 module QuestionnaireGeneratorSpec
@@ -91,6 +92,20 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     expect(tests.count { |test| test.include?(SmartHealthChecksTestKit::PopulateTest) }).to eq(4)
     expect(tests.count { |test| test.include?(SmartHealthChecksTestKit::RepeatResultTest) }).to eq(1)
     expect(tests.size).to eq(5)
+  end
+
+  it 'adds the patient + questionnaire + status search before the two QuestionnaireResponse populate tests' do
+    search, *populate = added_tests('questionnaire_response_group.rb')
+    scratch = {}
+    search.new(scratch:).scratch_resources
+
+    expect(search).to include(SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest)
+    expect(search.inputs).to include(:patient_ids)
+    expect(scratch).to have_key(:questionnaire_response_resources)
+    expect(populate.map(&:title)).to contain_exactly(
+      'Can populate status (code) in Health check already in progress?',
+      'Can populate authored (dateTime) in Date of last completed health check'
+    )
   end
 
   def added_test(group_file, title)
