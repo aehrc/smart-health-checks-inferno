@@ -75,4 +75,25 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
 
     expect(result.result).not_to eq('pass')
   end
+
+  it 'skips saying no resource matches when the group fetched nothing' do
+    result = run_with(body_weight_item, [])
+
+    expect(result.result).to eq('skip')
+    expect(result.result_message).to match(/No Observation resources matching .*code=29463-7/)
+  end
+
+  it "skips saying no resource matches when none fits the form's query" do
+    result = run_with(body_weight_item, [observation(code: '9843-4', valueQuantity: kilograms)])
+
+    expect(result.result).to eq('skip')
+    expect(result.result_message).to match(/No Observation resources matching/)
+  end
+
+  it 'skips saying none can fill the item when matching resources lack the element' do
+    result = run_with(body_weight_item, [body_weight(effectiveDateTime: recent), body_weight(effectiveDateTime: recent)])
+
+    expect(result.result).to eq('skip')
+    expect(result.result_message).to match(/None of the 2 matching Observation resources can fill this item/)
+  end
 end

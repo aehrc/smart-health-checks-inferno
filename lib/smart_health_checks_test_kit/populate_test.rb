@@ -8,14 +8,24 @@ module SmartHealthChecksTestKit
   module PopulateTest
     def perform_populate_test(expression:, source:, query:, variables: [])
       form_query = FormQuery.new(query)
-      resources = (scratch_resources[:all] || []).map(&:to_hash).select { |resource| form_query.matches?(resource) }
+      resources = fetched_resources.select { |resource| form_query.matches?(resource) }
+      skip_if resources.empty?,
+              "No #{form_query.resource_type} resources matching the form's query `#{query}` were found in this " \
+              "group's earlier search results."
+
       filled = resources.any? do |resource|
         evaluate(expression, { source => search_bundle(resource) }, variables).any?
       end
-      skip 'None of the fetched resources can fill this item' unless filled
+      skip_if !filled,
+              "None of the #{resources.length} matching #{form_query.resource_type} resources can fill this item: " \
+              "`#{expression}` gives no value for any of them."
     end
 
     private
+
+    def fetched_resources
+      (scratch_resources[:all] || []).map(&:to_hash)
+    end
 
     def search_bundle(resource)
       { 'resourceType' => 'Bundle', 'type' => 'searchset', 'entry' => [{ 'resource' => resource }] }
