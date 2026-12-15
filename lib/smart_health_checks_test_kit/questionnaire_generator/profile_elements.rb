@@ -29,6 +29,11 @@ module SmartHealthChecksTestKit
       def initialize(ig_resources, extension_types: EXTENSION_TYPES)
         @ig_resources = ig_resources
         @extension_types = extension_types
+        @used_extension_types = Set.new
+      end
+
+      def unused_extension_types
+        @extension_types.keys - @used_extension_types.to_a
       end
 
       # nil for a contained resource, which holds no value of the item.
@@ -68,6 +73,7 @@ module SmartHealthChecksTestKit
         definition = @ig_resources.profile_by_url(url)
         return Definition.new(definition, 'Extension').child('value').types if definition
 
+        @used_extension_types << name
         [@extension_types.fetch(name) { raise "Extension #{url} is in neither the IG package nor the extension type table" }]
       end
 

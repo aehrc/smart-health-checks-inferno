@@ -49,13 +49,17 @@ module SmartHealthChecksTestKit
       VERBS = { populate: 'Can populate %s in %s', calculate: 'Can use %s to calculate %s', show: 'Can use %s to show %s',
                 create: 'Can create %s from %s', update: 'Can update %s from %s' }.freeze
 
-      def initialize(items:, ig_resources:)
+      def initialize(items:, ig_resources:, extension_types: ProfileElements::EXTENSION_TYPES)
         @items = items
-        @profile_elements = ProfileElements.new(ig_resources)
+        @profile_elements = ProfileElements.new(ig_resources, extension_types:)
       end
 
       def texts
-        @items.map { |item| Text.new(item:, title: title(item)) }
+        texts = @items.map { |item| Text.new(item:, title: title(item)) }
+        unused = @profile_elements.unused_extension_types
+        raise "Extension type table rows no form reads: #{unused.join(', ')}" if unused.any?
+
+        texts
       end
 
       private

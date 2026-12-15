@@ -30,4 +30,44 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     expect(names.values.sum(&:size)).to eq(101)
     expect(titles).to eq(names)
   end
+
+  def item(link_id)
+    items.find { |candidate| candidate.link_id == link_id }
+  end
+
+  # The catalogue with one item changed to read `reads` from its group instead.
+  def items_reading(link_id, reads)
+    changed = item(link_id)
+    changed = changed.with(bindings: changed.bindings.map { |binding| binding.with(elements: reads) })
+    items.map { |candidate| candidate.link_id == link_id ? changed : candidate }
+  end
+
+  it 'types the six extensions defined outside the IG package from the extension type table' do
+    titles = texts.to_h { |text| [text.item.link_id, text.title] }
+
+    expect(titles.values_at('8acde9f8-7a91-4f0c-9216-38531ec984ef', '83814495-3a81-43f4-88df-42186cce516a',
+                            '311d83bb-f22e-4f60-9b50-b6e38dd2059b', '540b1034-7c9a-4aba-a9ef-afb77d445a58',
+                            'f669a4fe-4818-429a-8847-d20da88d2bb3', '56ef44bb-3d1d-4972-aad1-834b69185d61'))
+      .to eq(['Can populate indigenousStatus (Coding) in Aboriginal and/or Torres Strait Islander status',
+              'Can populate closingTheGapRegistration (boolean) in Registered for Closing the Gap PBS Co-payment Measure (CTG)',
+              'Can populate noFixedAddress (boolean) in Home address > No fixed address',
+              'Can populate individualPronouns (CodeableConcept) in Preferred pronouns',
+              'Can populate genderIdentity (CodeableConcept) in Gender identity',
+              'Can populate recordedSexOrGender (CodeableConcept) in Sex assigned at birth'])
+  end
+
+  it 'stops generation, naming the extension, when a form reads an extension in neither the IG package nor the table' do
+    birth_place = 'http://hl7.org/fhir/StructureDefinition/patient-birthPlace'
+    changed = items_reading('8acde9f8-7a91-4f0c-9216-38531ec984ef', ["extension[url=#{birth_place}].value"])
+
+    expect { described_class.new(items: changed, ig_resources:).texts }
+      .to raise_error(/Extension #{Regexp.escape(birth_place)} is in neither the IG package nor the extension type table/)
+  end
+
+  it 'stops generation when the extension type table holds an extension no form reads' do
+    extension_types = SmartHealthChecksTestKit::QuestionnaireGenerator::ProfileElements::EXTENSION_TYPES.merge('birthPlace' => 'Address')
+
+    expect { described_class.new(items:, ig_resources:, extension_types:).texts }
+      .to raise_error(/Extension type table rows no form reads: birthPlace/)
+  end
 end
