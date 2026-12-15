@@ -183,6 +183,17 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     end
   end
 
+  it 'calls perform_show_test from the three Smoking Status tests of items the form shows, and from no other test' do
+    calling = Dir.glob(File.join(QuestionnaireGeneratorSpec.generated[:with], '**', '*.rb'))
+                 .select { |path| File.read(path).include?('perform_show_test') }
+
+    expect(calling.map { |path| File.basename(path) }).to contain_exactly(
+      'shc_smoking_status_form_item_quit_status_test.rb',
+      'shc_smoking_status_form_item_how_many_test.rb',
+      'shc_smoking_status_form_item_how_long_as_a_smoker_test.rb'
+    )
+  end
+
   context 'when a generated populate test runs on the resources its groups fetched', :runnable do
     let(:suite_id) { 'smart_health_checks_v040' }
     let(:recent) { (Date.today - 30).iso8601 }
@@ -263,9 +274,30 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       expect(result.result).to eq('pass'), result.result_message
     end
 
+    {
+      'in-progress' => 'true',
+      'completed' => 'false'
+    }.each do |status, value|
+      it "passes Health check already in progress? from a latest health check #{status}, where the form gives #{value}" do
+        test = added_test('questionnaire_response_group.rb', 'Can populate status (code) in Health check already in progress?')
+        health_check = FHIR::QuestionnaireResponse.new(questionnaire: 'http://www.health.gov.au/assessments/mbs/715', status:,
+                                                       subject: { reference: 'Patient/pat-1' }, authored: recent)
+
+        result = run_generated(test, { questionnaire_response_resources: { all: [health_check] } })
+
+        expect(result.result).to eq('pass'), result.result_message
+      end
+    end
+
     context 'with the three Smoking Status items the form shows' do
+      let(:snomed) { 'http://snomed.info/sct' }
+
       def smoking_status(status: 'final', **elements)
         observation('1747861000168109', system: 'http://snomed.info/sct', status:, **elements)
+      end
+
+      def smoking_status_coded(code, system: snomed, status: 'final')
+        smoking_status(status:, valueCodeableConcept: { coding: [{ system:, code: }] })
       end
 
       def run_show_test(title, resources)
@@ -273,14 +305,56 @@ RSpec.describe 'The SHC questionnaire item test generator' do
         run_generated(test, { shc_smoking_status_resources: { all: resources } })
       end
 
+      def expect_unshown_skip(result, count: 1)
+        expect(result.result).to eq('skip'), result.result_message
+        expect(result.result_message).to match(
+          /\ANone of the #{count} matching Observation resources can show this item: the form's condition `%ObsTobaccoSmokingStatusValue\.exists\(.+\)` is not true for any of them\.\z/
+        )
+        expect(result.result_message).not_to include('gives no value')
+      end
+
       ['Quit status', 'How many?', 'How long as a smoker?'].each do |title|
         it "skips #{title}, saying the form's condition is not true, when the only Smoking Status has no value" do
-          result = run_show_test(title, [smoking_status])
+          expect_unshown_skip(run_show_test(title, [smoking_status]))
+        end
+
+        it "skips #{title} when the only Smoking Status is a final SNOMED non-smoker value" do
+          expect_unshown_skip(run_show_test(title, [smoking_status_coded('266919005')]))
+        end
+
+        it "passes #{title} from a final Smoking Status with the SNOMED smoker value 8517006" do
+          result = run_show_test(title, [smoking_status_coded('266919005'), smoking_status_coded('8517006')])
+
+          expect(result.result).to eq('pass'), result.result_message
+        end
+
+        it "skips #{title} when the only Smoking Status with the smoker value 8517006 is entered in error" do
+          expect_unshown_skip(run_show_test(title, [smoking_status_coded('8517006', status: 'entered-in-error')]))
+        end
+
+        it "skips #{title} when the smoker value 8517006 of the only final Smoking Status is not a SNOMED coding" do
+          expect_unshown_skip(run_show_test(title, [smoking_status_coded('8517006', system: 'http://example.org/smoking')]))
+        end
+
+        it "skips #{title} when the value of the only final Smoking Status is text only" do
+          expect_unshown_skip(run_show_test(title, [smoking_status(valueCodeableConcept: { text: 'Smoker' })]))
+        end
+
+        it "skips #{title} saying no resource matches when no fetched Observation fits the form's query" do
+          result = run_show_test(title, [observation('72166-2', valueCodeableConcept: { coding: [{ system: snomed, code: '8517006' }] })])
 
           expect(result.result).to eq('skip')
-          expect(result.result_message)
-            .to match(/\ANone of the 1 matching Observation resources can show this item: the form's condition `%ObsTobaccoSmokingStatusValue\.exists\(.+\)` is not true for any of them\.\z/)
-          expect(result.result_message).not_to include('gives no value')
+          expect(result.result_message).to eq("No Observation resources matching the form's query " \
+                                              '`Observation?code=1747861000168109&_sort=-date&patient={{%patient.id}}` ' \
+                                              "were found in this group's earlier search results.")
+        end
+      end
+
+      ['How many?', 'How long as a smoker?'].each do |title|
+        it "passes #{title} from a final Smoking Status with the SNOMED ex-smoker value 77176002" do
+          result = run_show_test(title, [smoking_status_coded('77176002')])
+
+          expect(result.result).to eq('pass'), result.result_message
         end
       end
     end

@@ -94,7 +94,8 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     result = run_with(body_weight_item, [body_weight(effectiveDateTime: recent), body_weight(effectiveDateTime: recent)])
 
     expect(result.result).to eq('skip')
-    expect(result.result_message).to match(/None of the 2 matching Observation resources can fill this item/)
+    expect(result.result_message).to eq('None of the 2 matching Observation resources can fill this item: ' \
+                                        '`%ObsBodyWeightValue` gives no value for any of them.')
   end
 
   it 'passes Abatement date from a confirmed problem through its item population context' do
