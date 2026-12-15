@@ -21,7 +21,7 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     }
   end
 
-  def populate_test(item)
+  def populate_test(item, perform)
     Class.new(Inferno::Test) do
       include SmartHealthChecksTestKit::PopulateTest
 
@@ -29,12 +29,12 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
 
       define_method(:scratch_resources) { scratch[:group_resources] ||= {} }
 
-      run { perform_populate_test(**item) }
+      run { send(perform, **item) }
     end
   end
 
-  def run_with(item, resources)
-    test = populate_test(item)
+  def run_with(item, resources, perform: :perform_populate_test)
+    test = populate_test(item, perform)
     Inferno::Repositories::Tests.new.insert(test)
     run(test, {}, { group_resources: { all: resources } })
   ensure
@@ -271,6 +271,117 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
 
       expect(result.result).to eq('skip')
       expect(result.result_message).to match(/No Observation resources matching .*code=59261-8/)
+    end
+  end
+
+  context 'with presence-only items, whose expressions fhirpath-rb cannot evaluate' do
+    let(:problem_list_query) do
+      'Condition?patient={{%patient.id}}&category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item'
+    end
+    let(:diabetes_item) { { elements: ['code'], query: problem_list_query } }
+
+    def run_presence(item, resources)
+      run_with(item, resources, perform: :perform_presence_test)
+    end
+
+    def problem(**elements)
+      FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'problem-list-item' }] }],
+        **elements
+      )
+    end
+
+    let(:asthma) { { coding: [{ system: 'http://snomed.info/sct', code: '195967001' }] } }
+
+    it 'passes Diabetes from a problem with a code that is not a diabetes code' do
+      result = run_presence(diabetes_item, [problem(code: asthma)])
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    context 'with Years since diabetes diagnosis' do
+      let(:diabetes_years_item) { { elements: ['onset.ofType(dateTime)', 'code'], query: problem_list_query } }
+
+      it 'skips naming the elements when no problem has an onsetDateTime' do
+        result = run_presence(diabetes_years_item, [problem(code: asthma, onsetAge: { value: 40 }), problem(code: asthma)])
+
+        expect(result.result).to eq('skip')
+        expect(result.result_message)
+          .to eq('None of the 2 matching Condition resources has all of `onset.ofType(dateTime)`, `code`.')
+      end
+
+      it 'passes when one problem has both an onsetDateTime and a code' do
+        result = run_presence(diabetes_years_item, [problem(code: asthma), problem(code: asthma, onsetDateTime: '2015-06-01')])
+
+        expect(result.result).to eq('pass'), result.result_message
+      end
+    end
+
+    context 'with Sex assigned at birth' do
+      let(:recorded_sex_url) { 'http://hl7.org/fhir/StructureDefinition/individual-recordedSexOrGender' }
+      let(:sex_at_birth_item) { { elements: ["extension('#{recorded_sex_url}')"], type: 'Patient' } }
+
+      it 'passes from a Patient with the recordedSexOrGender extension' do
+        recorded = FHIR::Patient.new(
+          extension: [{ url: recorded_sex_url,
+                        extension: [{ url: 'value', valueCodeableConcept: { coding: [{ system: 'http://snomed.info/sct', code: '248152002' }] } }] }]
+        )
+
+        result = run_presence(sex_at_birth_item, [recorded])
+
+        expect(result.result).to eq('pass'), result.result_message
+      end
+
+      it 'skips from a Patient without the recordedSexOrGender extension' do
+        result = run_presence(sex_at_birth_item, [FHIR::Patient.new(gender: 'female')])
+
+        expect(result.result).to eq('skip')
+        expect(result.result_message).to match(/None of the 1 matching Patient resources has all of `extension\(/)
+      end
+    end
+
+    {
+      'History of atrial fibrillation' => ['code'],
+      'Diabetes' => ['code'],
+      'Years since diabetes diagnosis' => ['onset.ofType(dateTime)', 'code']
+    }.each do |item_name, elements|
+      it "evaluates only the element paths of #{item_name}, never a memberOf expression" do
+        evaluated = []
+        allow(Fhirpath).to receive(:evaluate).and_wrap_original do |original, resource, expression, *rest|
+          evaluated << expression
+          original.call(resource, expression, *rest)
+        end
+
+        run_presence({ elements:, query: problem_list_query }, [problem(code: asthma, onsetDateTime: '2015-06-01')])
+
+        expect(evaluated).not_to be_empty
+        expect(evaluated).to all(satisfy { |expression| elements.include?(expression) })
+        expect(evaluated.grep(/memberOf/)).to be_empty
+      end
+    end
+
+    it "skips saying no resource matches when no problem fits the form's query" do
+      encounter_diagnosis = FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'encounter-diagnosis' }] }],
+        code: asthma
+      )
+      result = run_presence(diabetes_item, [encounter_diagnosis])
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to match(/No Condition resources matching the form's query .*problem-list-item/)
+    end
+
+    {
+      'a problem with a code' => -> { [problem(code: asthma)] },
+      'no resources' => -> { [] },
+      'a problem without a code' => -> { [problem] }
+    }.each do |fetched, resources|
+      it "sends no request for #{fetched}" do
+        result = run_presence(diabetes_item, instance_exec(&resources))
+
+        expect(result.result).to be_in(%w[pass skip]), result.result_message
+        expect(a_request(:any, /.*/)).not_to have_been_made
+      end
     end
   end
 
