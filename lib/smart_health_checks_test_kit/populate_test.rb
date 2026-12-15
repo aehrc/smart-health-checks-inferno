@@ -23,20 +23,48 @@ module SmartHealthChecksTestKit
     # take `source` with `query` or `type` as above; `earlier` also takes that group's `scratch_key` and `group` title.
     # `answers` are typed answers by linkId, such as `{ 'obs-weight-newresult' => { 'valueDecimal' => 70 } }`.
     def perform_paired_populate_test(expression:, own:, earlier:, variables: [], answers: {})
-      pairs = fetched_resources(FormQuery.new(own[:query] || own[:type]))
-              .product(saved_resources(earlier[:scratch_key], FormQuery.new(earlier[:query] || earlier[:type])))
+      saved = earlier_matches(**earlier)
+      pairs = same_patient_pairs(own_matches(**own), saved, earlier[:group])
       context = questionnaire_response(answers)
 
-      pairs.each do |own_resource, earlier_resource|
-        env = { own[:source] => bound_data(own_resource, own[:query]),
-                earlier[:source] => bound_data(earlier_resource, earlier[:query]) }
-        value = evaluate(expression, env, variables, context)
+      pairs.each do |pair|
+        value = evaluate(expression, pair_bindings(pair, [own, earlier]), variables, context)
         pass "`#{expression}` gives #{value.join(', ')}." unless value.empty?
       end
       skip unfilled_pairs_message(pairs, expression)
     end
 
     private
+
+    def own_matches(query: nil, type: nil, **)
+      form_query = FormQuery.new(query || type)
+      fetched_resources(form_query).tap do |resources|
+        skip_if resources.empty?, no_match_message(form_query.resource_type, query)
+      end
+    end
+
+    def earlier_matches(scratch_key:, group:, query: nil, type: nil, **)
+      skip_if scratch.dig(scratch_key, :all).blank?, unsaved_message(group)
+      form_query = FormQuery.new(query || type)
+      saved_resources(scratch_key, form_query).tap do |resources|
+        skip_if resources.empty?, no_match_message(form_query.resource_type, query, "the results of the #{group} group")
+      end
+    end
+
+    def same_patient_pairs(owned, saved, group)
+      owned.product(saved).select { |pair| same_patient?(pair) }.tap do |pairs|
+        skip_if pairs.empty?, unpaired_message(owned, saved, group)
+      end
+    end
+
+    def same_patient?(pair)
+      references = pair.map { |resource| patient_reference(resource) }
+      !references.include?(nil) && references.uniq.one?
+    end
+
+    def pair_bindings(pair, sources)
+      sources.zip(pair).to_h { |source, resource| [source[:source], bound_data(resource, source[:query])] }
+    end
 
     def unfilled_message(resources, expression)
       "None of the #{resources.length} matching #{resources.first['resourceType']} resources can fill this item: " \
@@ -48,9 +76,25 @@ module SmartHealthChecksTestKit
       "None of the #{pairs.length} #{types} pairs can fill this item: `#{expression}` gives no value for any of them."
     end
 
-    def no_match_message(resource_type, query)
+    def unsaved_message(group)
+      "No results of the #{group} group were saved earlier in this test run, so this item cannot be checked. " \
+        "Run the #{group} group before this one in the same test run, for example by running the whole suite."
+    end
+
+    def unpaired_message(owned, saved, group)
+      "None of the #{owned.length} #{owned.first['resourceType']} resources shares a patient with the " \
+        "#{saved.length} #{saved.first['resourceType']} resources saved by the #{group} group."
+    end
+
+    def patient_reference(resource)
+      return "Patient/#{resource['id']}" if resource['resourceType'] == 'Patient'
+
+      resource.dig('subject', 'reference').to_s[%r{Patient/[^/]+\z}]
+    end
+
+    def no_match_message(resource_type, query, results = "this group's earlier search results")
       matching = query ? " matching the form's query `#{query}`" : ''
-      "No #{resource_type} resources#{matching} were found in this group's earlier search results."
+      "No #{resource_type} resources#{matching} were found in #{results}."
     end
 
     def fetched_resources(form_query)
