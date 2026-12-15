@@ -39,4 +39,30 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     expect(items.map(&:text)).to all(match(/\S/))
     expect(items.map(&:link_id) & hidden_helpers).to be_empty
   end
+
+  it 'puts an item that needs two kinds of resource in the later group and records the earlier one' do
+    two_resource_items = {
+      'obs-bmi-newresult' => ['Observation Body Height', 'Patient'],
+      'cvdrisk-bmi-height-decimal' => ['Observation Body Height', 'Patient'],
+      'obs-bmi-lastresult' => ['Observation Body Weight', 'Observation Body Height']
+    }
+
+    groups = two_resource_items.keys.to_h { |link_id| [link_id, [item(link_id).group.title, item(link_id).earlier_group&.title]] }
+
+    expect(groups).to eq(two_resource_items)
+  end
+
+  it 'stops generation when an item needs more than two kinds of resource' do
+    groups = %w[Patient Condition Immunization].map { |title| double(title:) }
+    use = InfernoSuiteGenerator::QuestionnaireUsage::ItemUse.new(link_id: 'three-groups', text: 'Three groups')
+    sources = groups.map { |group| double(groups: [group], item_uses: [use]) }
+    allow(InfernoSuiteGenerator::QuestionnaireUsage).to receive(:sources).and_return(sources)
+
+    expect { described_class.new(ig_resources: nil, groups:).items }
+      .to raise_error(/three-groups reads from 3 groups: Patient, Condition, Immunization/)
+  end
+
+  it 'records no earlier group for an item that needs one kind of resource' do
+    expect(item('obs-weight-lastresult')).to have_attributes(group: have_attributes(title: 'Observation Body Weight'), earlier_group: nil)
+  end
 end
