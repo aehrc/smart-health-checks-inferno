@@ -27,6 +27,15 @@ module LatestCompletedHealthCheckSearchSpec
 
         run { perform_latest_completed_health_check_search }
       end
+
+      test(id: :stub_populate_test) do
+        output :saved_ids
+
+        run do
+          saved = scratch.dig(:questionnaire_response_resources, :all) || []
+          output saved_ids: saved.map(&:id).sort.join(',')
+        end
+      end
     end
   end
 
@@ -82,5 +91,17 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
 
     expect(result_of(search_test).result).to eq('fail')
     expect(result_of(group).result).to eq('pass')
+  end
+
+  it "saves every patient's results for the group's later tests" do
+    { 'patient-a' => 'qr-a', 'patient-b' => 'qr-b' }.each do |patient_id, response_id|
+      stub_request(:get, "#{url}/QuestionnaireResponse").with(query: hash_including('patient' => patient_id))
+        .to_return(status: 200, body: bundle_of(FHIR::QuestionnaireResponse.new(id: response_id, status: 'completed')).to_json)
+    end
+
+    run_group('patient-a, patient-b')
+
+    expect(result_of(search_test).result).to eq('pass')
+    expect(session_data_repo.load(test_session_id: test_session.id, name: 'saved_ids')).to eq('qr-a,qr-b')
   end
 end
