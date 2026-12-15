@@ -47,6 +47,23 @@ module RepeatResultSpec
         end
       end
     end
+
+    group do
+      id :body_height
+      run_as_group
+
+      test(id: :stub_create_test) do
+        title 'Server creates Body Height'
+        run { assert false, 'Server returned 422' }
+      end
+      %i[can_create_length_height can_create_height].each do |repeat_test_id|
+        test(id: repeat_test_id) do
+          include SmartHealthChecksTestKit::RepeatResultTest
+
+          run { repeat_result_of :stub_create_test }
+        end
+      end
+    end
   end
 
   Suite.add_self_to_repository
@@ -125,5 +142,14 @@ RSpec.describe SmartHealthChecksTestKit::RepeatResultTest do
         expect(a_request(:any, /.*/)).not_to have_been_made
       end
     end
+  end
+
+  it 'gives both Body Height create tests the result of their one shared create test' do
+    group = run_group('body_height')
+    length_height = result_of(group, 'can_create_length_height')
+    height = result_of(group, 'can_create_height')
+
+    expect([length_height.result, height.result]).to eq(%w[fail fail])
+    expect(height.result_message).to eq(length_height.result_message)
   end
 end
