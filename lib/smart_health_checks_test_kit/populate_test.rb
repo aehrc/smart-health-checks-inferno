@@ -32,10 +32,22 @@ module SmartHealthChecksTestKit
     end
 
     def evaluate(expression, env, variables)
-      env = variables.reduce(env) do |bound, variable|
-        bound.merge(variable[:name] => fhirpath(variable[:expression], bound, "variable #{variable[:name]}"))
+      definitions = variables.to_h { |variable| variable.values_at(:name, :expression) }
+      fhirpath(expression, bind_reads(expression, env, definitions), 'the item expression')
+    end
+
+    # Evaluating only what the expression reads keeps a form variable fhirpath-rb cannot handle from failing unrelated items.
+    def bind_reads(expression, env, definitions)
+      references(expression).reduce(env) do |bound, name|
+        next bound if bound.key?(name) || !definitions.key?(name)
+
+        bound = bind_reads(definitions[name], bound, definitions)
+        bound.merge(name => fhirpath(definitions[name], bound, "variable #{name}"))
       end
-      fhirpath(expression, env, 'the item expression')
+    end
+
+    def references(expression)
+      expression.gsub(/'(?:[^'\\]|\\.)*'/, '').scan(/%(?:`([^`]+)`|(\w+))/).map { |names| names.compact.first }.uniq
     end
 
     def fhirpath(expression, env, label)

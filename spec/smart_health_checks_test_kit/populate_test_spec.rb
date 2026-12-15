@@ -128,6 +128,14 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     end
   end
 
+  it 'ignores form variables the item does not read' do
+    unread = { name: 'ObsBodyHeightValue', expression: "%ObsBodyHeight.entry.resource.code.memberOf('http://example.org/vs')" }
+    item = body_weight_item.merge(variables: [unread, *body_weight_item[:variables]])
+    result = run_with(item, [body_weight(valueQuantity: kilograms)])
+
+    expect(result.result).to eq('pass'), result.result_message
+  end
+
   context 'with the Pathology Result patient search results' do
     let(:total_cholesterol_item) do
       {
