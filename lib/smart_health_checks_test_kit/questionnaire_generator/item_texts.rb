@@ -1,14 +1,15 @@
 # frozen_string_literal: true
 
 require 'yaml'
+require_relative 'item_description'
 require_relative 'profile_elements'
 require_relative 'title_elements'
 
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
-    # The title of each questionnaire item test.
+    # The title and description of each questionnaire item test.
     class ItemTexts
-      Text = Data.define(:item, :title)
+      Text = Data.define(:item, :title, :description)
       NAMES_FILE = File.join(__dir__, 'test_names.yml')
 
       # Labels of the agreed test names that the label rule does not give.
@@ -48,6 +49,11 @@ module SmartHealthChecksTestKit
         '56ef44bb-3d1d-4972-aad1-834b69185d61' => ['extension[url=http://hl7.org/fhir/StructureDefinition/individual-recordedSexOrGender]']
       }.freeze
 
+      # Description notes the agreed run-time behaviour needs.
+      NOTES = {
+        'obs-bmi-newresult' => ['The weight typed into the form is a sample of 70 kg; the height comes from the server.']
+      }.freeze
+
       VERBS = { populate: 'Can populate %s in %s', calculate: 'Can use %s to calculate %s', show: 'Can use %s to show %s',
                 create: 'Can create %s from %s', update: 'Can update %s from %s' }.freeze
 
@@ -61,7 +67,7 @@ module SmartHealthChecksTestKit
 
       def texts
         check_link_ids
-        texts = @items.map { |item| Text.new(item:, title: title(item)) }
+        texts = @items.map { |item| text(item) }
         check_names(texts)
         unused = @profile_elements.unused_extension_types
         raise "Extension type table rows no form reads: #{unused.join(', ')}" if unused.any?
@@ -73,7 +79,7 @@ module SmartHealthChecksTestKit
 
       def check_link_ids
         known = @items.map(&:link_id)
-        missing = [@labels, ELEMENTS, PRESENCE_ONLY, @names].flat_map(&:keys).uniq - known
+        missing = [@labels, ELEMENTS, PRESENCE_ONLY, NOTES, @names].flat_map(&:keys).uniq - known
         raise "Questionnaire test names and overrides list items no form has: #{missing.join(', ')}" if missing.any?
       end
 
@@ -85,8 +91,13 @@ module SmartHealthChecksTestKit
         raise "Questionnaire test titles differ from #{NAMES_FILE}:\n#{differences.join("\n")}" if differences.any?
       end
 
-      def title(item)
+      def text(item)
         label = @labels.fetch(item.link_id, item.label)
+        description = ItemDescription.new(item, label, notes: NOTES.fetch(item.link_id, [])).to_s
+        Text.new(item:, title: title(item, label), description:)
+      end
+
+      def title(item, label)
         subject = %i[create update].include?(item.kind) ? short_title(item.group) : elements_phrase(item)
         format(VERBS.fetch(item.kind), subject, label)
       end

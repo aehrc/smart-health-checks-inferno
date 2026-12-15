@@ -88,6 +88,68 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     expect { described_class.new(items:, ig_resources:, names:).texts }.to raise_error(/no form has: another-removed-item/)
   end
 
+  def description(link_id)
+    texts.find { |text| text.item.link_id == link_id }.description
+  end
+
+  it 'describes an item by its label and section, what the form does with it and its FHIRPath expression' do
+    expect(description('obs-weight-lastresult')).to eq(<<~MARKDOWN.chomp)
+      Form item **Weight > Last result value**, in the Examination section.
+      The form pre-fills it with this FHIRPath expression:
+
+      ```
+      %ObsBodyWeightValue
+      ```
+
+      The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+    MARKDOWN
+  end
+
+  it 'holds the FHIRPath expression of every item the form fills or shows in a code block' do
+    reading_texts = texts.select { |text| %i[populate calculate show].include?(text.item.kind) }
+
+    expect(reading_texts.size).to eq(85)
+    expect(reading_texts).to all(satisfy { |text| text.description.include?("```\n#{text.item.expression}\n```") })
+  end
+
+  it 'says where the form calculates an item or shows it' do
+    expect(description('obs-bmi-lastresult')).to include('The form calculates it with this FHIRPath expression:')
+    expect(description('96dc7c22-d003-459c-8a56-f6cd182fc077')).to include('The form shows it when this FHIRPath expression is true:')
+  end
+
+  it 'keeps every description to a few lines' do
+    prose_lines = texts.to_h do |text|
+      [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
+    end
+
+    expect(prose_lines.values.max).to be <= 4
+  end
+
+  it 'says an older result can pass only where the form reads the latest of a sorted search' do
+    expect(description('cvdrisk-hba1c-mmol-decimal')).to include('it can pass on an older result')
+    expect(description('17596726-34cf-4133-9960-7081e1d63558')).not_to include('older result')
+  end
+
+  it 'says the weight that BMI > New result is calculated from is a sample' do
+    expect(description('obs-bmi-newresult')).to include('The weight typed into the form is a sample of 70 kg; the height comes from the server.')
+  end
+
+  it "says the resource a create or update test sends is a sample, not the form's own output" do
+    writing_texts = texts.select { |text| %i[create update].include?(text.item.kind) }
+
+    expect(writing_texts.size).to eq(16)
+    expect(description('obs-weight-newresult')).to eq(<<~MARKDOWN.chomp)
+      Form item **Weight > New result**, in the Examination section.
+      The form creates a Body Weight from its answers.
+
+      This test repeats the result of this group's create test. The resource that test sends is a sample from the test inputs, not the form's own output.
+    MARKDOWN
+    expect(description('allergysummary')).to include(
+      "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the test inputs, not the form's own output."
+    )
+    expect(writing_texts.map(&:description)).to all(include("is a sample from the test inputs, not the form's own output."))
+  end
+
   it 'stops generation when the extension type table holds an extension no form reads' do
     extension_types = SmartHealthChecksTestKit::QuestionnaireGenerator::ProfileElements::EXTENSION_TYPES.merge('birthPlace' => 'Address')
 
