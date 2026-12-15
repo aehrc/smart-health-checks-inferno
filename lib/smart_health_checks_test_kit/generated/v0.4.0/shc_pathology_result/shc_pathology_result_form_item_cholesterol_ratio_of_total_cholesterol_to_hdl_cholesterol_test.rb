@@ -14,7 +14,7 @@ The form calculates it with this FHIRPath expression:
 %totalHDLRatioPrePop
 ```
 
-The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+The test checks pairs of results of one patient, each pair on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
 The test calculates the ratio from a Total Cholesterol and an HDL Cholesterol result of one patient. It does not check the recorded ratio result the form falls back to.
       )
 

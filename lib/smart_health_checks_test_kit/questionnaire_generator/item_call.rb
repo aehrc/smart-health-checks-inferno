@@ -51,7 +51,7 @@ module SmartHealthChecksTestKit
         own, earlier = read_bindings
         return Call.new(*POPULATE, :perform_paired_populate_test, paired_arguments(own, earlier)) if earlier
 
-        Call.new(*POPULATE, :perform_populate_test, populate_arguments(own))
+        Call.new(*POPULATE, @item.kind == :show ? :perform_show_test : :perform_populate_test, populate_arguments(own))
       end
 
       def presence_arguments(paths)

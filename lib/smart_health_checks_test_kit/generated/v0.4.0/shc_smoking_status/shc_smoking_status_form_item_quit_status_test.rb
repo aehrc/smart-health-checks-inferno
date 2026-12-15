@@ -24,7 +24,7 @@ The test checks each fetched result on its own, so it can pass on an older resul
       end
 
       run do
-        perform_populate_test(
+        perform_show_test(
           expression: "%ObsTobaccoSmokingStatusValue.exists(code = '8517006') or %resource.repeat(item).where(linkId='b639a3a8-f476-4cc8-b5c7-f5d2abb23511').answer.value.exists(code = '8517006')",
           source: "ObsTobaccoSmokingStatus",
           query: "Observation?code=1747861000168109&_sort=-date&patient={{%patient.id}}",

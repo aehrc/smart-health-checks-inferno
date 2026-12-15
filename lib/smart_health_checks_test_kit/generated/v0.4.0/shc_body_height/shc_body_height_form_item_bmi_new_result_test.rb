@@ -14,7 +14,7 @@ The form calculates it with this FHIRPath expression:
 \(%weight/\(\(iif\(%height.exists\(\), %height, %ObsBodyHeightValue.where\(%ObsBodyHeightDateString.toDate\(\) > \(%patient.birthDate + 18 years\)\)\)/100\).power\(2\)\)\).round\(1\)
 ```
 
-The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+The test checks pairs of results of one patient, each pair on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
 The weight typed into the form is a sample of 70 kg; the height comes from the server.
       )
 
