@@ -117,6 +117,13 @@ RSpec.describe SmartHealthChecksTestKit::RepeatResultTest do
         expect(result.result).to eq('skip')
         expect(result.result_message).to include(source[:title], 'did not run')
       end
+
+      it "sends no request of its own while repeating the #{interaction} test" do
+        result = result_of(run_group("#{interaction}_passes"))
+
+        expect(result.requests).to be_empty
+        expect(a_request(:any, /.*/)).not_to have_been_made
+      end
     end
   end
 end
