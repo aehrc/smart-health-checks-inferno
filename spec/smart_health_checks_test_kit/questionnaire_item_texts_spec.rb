@@ -165,6 +165,11 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     expect(writing_texts.map(&:description)).to all(include("is a sample from the test inputs, not the form's own output."))
   end
 
+  it 'names a created resource type that starts with a vowel with "an"' do
+    expect(description('allergynew')).to include('The form creates an AllergyIntolerance from its answers.')
+    expect(description('vaccinestoday')).to include('The form creates an Immunization from its answers.')
+  end
+
   it 'stops generation when the extension type table holds an extension no form reads' do
     extension_types = SmartHealthChecksTestKit::QuestionnaireGenerator::ProfileElements::EXTENSION_TYPES.merge('birthPlace' => 'Address')
 

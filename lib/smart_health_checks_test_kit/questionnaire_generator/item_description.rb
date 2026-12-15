@@ -30,7 +30,8 @@ module SmartHealthChecksTestKit
         group = @item.group.title.delete_prefix("#{@item.group.resource} ")
         case @item.kind
         when :create
-          ["The form creates a #{group} from its answers.", '', "This test repeats the result of this group's create test. #{format(SAMPLE, 'resource')}"]
+          ["The form creates #{group.match?(/\A[AEIOU]/) ? 'an' : 'a'} #{group} from its answers.", '',
+           "This test repeats the result of this group's create test. #{format(SAMPLE, 'resource')}"]
         when :update
           ["The form updates the recorded #{group} from its answers with a FHIRPath Patch.", '',
            "This test repeats the result of this group's FHIRPath Patch test. #{format(SAMPLE, 'patch')}"]
