@@ -7,6 +7,9 @@ require_relative 'shc_waist_circumference/shc_waist_circumference_validation_tes
 require_relative 'shc_waist_circumference/shc_waist_circumference_must_support_test'
 require_relative 'shc_waist_circumference/shc_waist_circumference_reference_resolution_test'
 require_relative 'shc_waist_circumference/shc_waist_circumference_create_test'
+require_relative 'shc_waist_circumference/shc_waist_circumference_form_item_waist_circumference_last_result_value_test'
+require_relative 'shc_waist_circumference/shc_waist_circumference_form_item_waist_circumference_last_result_date_test'
+require_relative 'shc_waist_circumference/shc_waist_circumference_form_item_waist_circumference_new_result_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -80,6 +83,9 @@ read succeeds.
       test from: :smart_health_checks_v040_shc_waist_circumference_must_support_test
       test from: :smart_health_checks_v040_shc_waist_circumference_reference_resolution_test
       test from: :smart_health_checks_v040_shc_waist_circumference_create_test
+      test from: :smart_health_checks_v040_shc_waist_circumference_form_item_waist_circumference_last_result_value_test
+      test from: :smart_health_checks_v040_shc_waist_circumference_form_item_waist_circumference_last_result_date_test
+      test from: :smart_health_checks_v040_shc_waist_circumference_form_item_waist_circumference_new_result_test
     end
   end
 end

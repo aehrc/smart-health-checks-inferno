@@ -8,6 +8,15 @@ require_relative 'condition/condition_must_support_test'
 require_relative 'condition/condition_reference_resolution_test'
 require_relative 'condition/condition_create_test'
 require_relative 'condition/condition_fhir_path_json_patch_test'
+require_relative 'condition/condition_form_item_history_of_atrial_fibrillation_test'
+require_relative 'condition/condition_form_item_diabetes_test'
+require_relative 'condition/condition_form_item_years_since_diabetes_diagnosis_test'
+require_relative 'condition/condition_form_item_recorded_problems_diagnoses_condition_test'
+require_relative 'condition/condition_form_item_recorded_problems_diagnoses_clinical_status_test'
+require_relative 'condition/condition_form_item_recorded_problems_diagnoses_onset_date_test'
+require_relative 'condition/condition_form_item_recorded_problems_diagnoses_abatement_date_test'
+require_relative 'condition/condition_form_item_new_problems_diagnoses_test'
+require_relative 'condition/condition_form_item_recorded_problems_diagnoses_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -82,6 +91,15 @@ read succeeds.
       test from: :smart_health_checks_v040_condition_reference_resolution_test
       test from: :smart_health_checks_v040_condition_create_test
       test from: :smart_health_checks_v040_condition_fhirpath_json_patch_test
+      test from: :smart_health_checks_v040_condition_form_item_history_of_atrial_fibrillation_test
+      test from: :smart_health_checks_v040_condition_form_item_diabetes_test
+      test from: :smart_health_checks_v040_condition_form_item_years_since_diabetes_diagnosis_test
+      test from: :smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_condition_test
+      test from: :smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_clinical_status_test
+      test from: :smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_onset_date_test
+      test from: :smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_abatement_date_test
+      test from: :smart_health_checks_v040_condition_form_item_new_problems_diagnoses_test
+      test from: :smart_health_checks_v040_condition_form_item_recorded_problems_diagnoses_test
     end
   end
 end

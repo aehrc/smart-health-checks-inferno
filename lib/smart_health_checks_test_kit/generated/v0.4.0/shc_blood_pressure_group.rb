@@ -7,6 +7,11 @@ require_relative 'shc_blood_pressure/shc_blood_pressure_validation_test'
 require_relative 'shc_blood_pressure/shc_blood_pressure_must_support_test'
 require_relative 'shc_blood_pressure/shc_blood_pressure_reference_resolution_test'
 require_relative 'shc_blood_pressure/shc_blood_pressure_create_test'
+require_relative 'shc_blood_pressure/shc_blood_pressure_form_item_blood_pressure_last_result_value_systolic_test'
+require_relative 'shc_blood_pressure/shc_blood_pressure_form_item_blood_pressure_last_result_value_diastolic_test'
+require_relative 'shc_blood_pressure/shc_blood_pressure_form_item_blood_pressure_last_result_date_test'
+require_relative 'shc_blood_pressure/shc_blood_pressure_form_item_cvd_risk_systolic_blood_pressure_test'
+require_relative 'shc_blood_pressure/shc_blood_pressure_form_item_blood_pressure_new_result_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -80,6 +85,11 @@ read succeeds.
       test from: :smart_health_checks_v040_shc_blood_pressure_must_support_test
       test from: :smart_health_checks_v040_shc_blood_pressure_reference_resolution_test
       test from: :smart_health_checks_v040_shc_blood_pressure_create_test
+      test from: :smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_last_result_value_systolic_test
+      test from: :smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_last_result_value_diastolic_test
+      test from: :smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_last_result_date_test
+      test from: :smart_health_checks_v040_shc_blood_pressure_form_item_cvd_risk_systolic_blood_pressure_test
+      test from: :smart_health_checks_v040_shc_blood_pressure_form_item_blood_pressure_new_result_test
     end
   end
 end

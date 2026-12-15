@@ -7,6 +7,12 @@ require_relative 'shc_pathology_result/shc_pathology_result_validation_test'
 require_relative 'shc_pathology_result/shc_pathology_result_must_support_test'
 require_relative 'shc_pathology_result/shc_pathology_result_reference_resolution_test'
 require_relative 'shc_pathology_result/shc_pathology_result_create_test'
+require_relative 'shc_pathology_result/shc_pathology_result_form_item_cholesterol_total_cholesterol_test'
+require_relative 'shc_pathology_result/shc_pathology_result_form_item_cholesterol_hdl_cholesterol_test'
+require_relative 'shc_pathology_result/shc_pathology_result_form_item_cholesterol_ratio_of_total_cholesterol_to_hdl_cholesterol_test'
+require_relative 'shc_pathology_result/shc_pathology_result_form_item_additional_diabetes_details_glycated_haemoglobin_hba1c_test'
+require_relative 'shc_pathology_result/shc_pathology_result_form_item_additional_diabetes_details_uacr_test'
+require_relative 'shc_pathology_result/shc_pathology_result_form_item_additional_diabetes_details_egfr_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -80,6 +86,12 @@ read succeeds.
       test from: :smart_health_checks_v040_shc_pathology_result_must_support_test
       test from: :smart_health_checks_v040_shc_pathology_result_reference_resolution_test
       test from: :smart_health_checks_v040_shc_pathology_result_create_test
+      test from: :smart_health_checks_v040_shc_pathology_result_form_item_cholesterol_total_cholesterol_test
+      test from: :smart_health_checks_v040_shc_pathology_result_form_item_cholesterol_hdl_cholesterol_test
+      test from: :smart_health_checks_v040_shc_pathology_result_form_item_cholesterol_ratio_of_total_cholesterol_to_hdl_cholesterol_test
+      test from: :smart_health_checks_v040_shc_pathology_result_form_item_additional_diabetes_details_glycated_haemoglobin_hba1c_test
+      test from: :smart_health_checks_v040_shc_pathology_result_form_item_additional_diabetes_details_uacr_test
+      test from: :smart_health_checks_v040_shc_pathology_result_form_item_additional_diabetes_details_egfr_test
     end
   end
 end
