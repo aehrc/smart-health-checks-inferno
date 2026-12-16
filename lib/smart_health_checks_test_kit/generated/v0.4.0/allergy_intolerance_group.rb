@@ -1,17 +1,12 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'allergy_intolerance/allergy_intolerance_patient_search_test'
 require_relative 'allergy_intolerance/allergy_intolerance_validation_test'
 require_relative 'allergy_intolerance/allergy_intolerance_must_support_test'
 require_relative 'allergy_intolerance/allergy_intolerance_reference_resolution_test'
 require_relative 'allergy_intolerance/allergy_intolerance_create_test'
 require_relative 'allergy_intolerance/allergy_intolerance_fhir_path_json_patch_test'
-require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_substance_test'
-require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_status_test'
-require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_manifestation_test'
-require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_comment_test'
-require_relative 'allergy_intolerance/allergy_intolerance_form_item_new_adverse_reaction_risks_test'
-require_relative 'allergy_intolerance/allergy_intolerance_form_item_recorded_adverse_reaction_risks_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -77,19 +72,13 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'allergy_intolerance', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_allergy_intolerance_patient_search_test
       test from: :smart_health_checks_v040_allergy_intolerance_validation_test
       test from: :smart_health_checks_v040_allergy_intolerance_must_support_test
       test from: :smart_health_checks_v040_allergy_intolerance_reference_resolution_test
       test from: :smart_health_checks_v040_allergy_intolerance_create_test
       test from: :smart_health_checks_v040_allergy_intolerance_fhirpath_json_patch_test
-      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_substance_test
-      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_status_test
-      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_manifestation_test
-      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_comment_test
-      test from: :smart_health_checks_v040_allergy_intolerance_form_item_new_adverse_reaction_risks_test
-      test from: :smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_test
     end
   end
 end

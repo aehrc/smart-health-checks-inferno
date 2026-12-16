@@ -1,5 +1,6 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'shc_heart_rhythm/shc_heart_rhythm_patient_search_test'
 require_relative 'shc_heart_rhythm/shc_heart_rhythm_code_search_test'
 require_relative 'shc_heart_rhythm/shc_heart_rhythm_patient_code_search_test'
@@ -7,9 +8,6 @@ require_relative 'shc_heart_rhythm/shc_heart_rhythm_validation_test'
 require_relative 'shc_heart_rhythm/shc_heart_rhythm_must_support_test'
 require_relative 'shc_heart_rhythm/shc_heart_rhythm_reference_resolution_test'
 require_relative 'shc_heart_rhythm/shc_heart_rhythm_create_test'
-require_relative 'shc_heart_rhythm/shc_heart_rhythm_form_item_heart_rhythm_last_result_value_test'
-require_relative 'shc_heart_rhythm/shc_heart_rhythm_form_item_heart_rhythm_last_result_date_test'
-require_relative 'shc_heart_rhythm/shc_heart_rhythm_form_item_heart_rhythm_new_result_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -75,7 +73,7 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'shc_heart_rhythm', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_shc_heart_rhythm_patient_search_test
       test from: :smart_health_checks_v040_shc_heart_rhythm_code_search_test
       test from: :smart_health_checks_v040_shc_heart_rhythm_patient_code_search_test
@@ -83,9 +81,6 @@ read succeeds.
       test from: :smart_health_checks_v040_shc_heart_rhythm_must_support_test
       test from: :smart_health_checks_v040_shc_heart_rhythm_reference_resolution_test
       test from: :smart_health_checks_v040_shc_heart_rhythm_create_test
-      test from: :smart_health_checks_v040_shc_heart_rhythm_form_item_heart_rhythm_last_result_value_test
-      test from: :smart_health_checks_v040_shc_heart_rhythm_form_item_heart_rhythm_last_result_date_test
-      test from: :smart_health_checks_v040_shc_heart_rhythm_form_item_heart_rhythm_new_result_test
     end
   end
 end

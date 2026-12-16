@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/test_modules/validation_test'
 
 module SmartHealthChecksTestKit
@@ -30,9 +32,7 @@ fail if their code/system are not found in the valueset.
       end
 
       def filter_set
-        
-        [[{"expression"=>"code.coding.where(system = 'http://loinc.org').code", "value"=>"8867-4"}], [{"expression"=>"code.coding.where(system = 'http://snomed.info/sct').code", "value"=>"364075005"}]]
-        
+        [[{ 'expression' => "code.coding.where(system = 'http://loinc.org').code", 'value' => '8867-4' }], [{ 'expression' => "code.coding.where(system = 'http://snomed.info/sct').code", 'value' => '364075005' }]]
       end
 
       run do

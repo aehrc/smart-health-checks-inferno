@@ -1,5 +1,6 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'shc_smoking_status/shc_smoking_status_patient_search_test'
 require_relative 'shc_smoking_status/shc_smoking_status_code_search_test'
 require_relative 'shc_smoking_status/shc_smoking_status_patient_code_search_test'
@@ -7,13 +8,6 @@ require_relative 'shc_smoking_status/shc_smoking_status_validation_test'
 require_relative 'shc_smoking_status/shc_smoking_status_must_support_test'
 require_relative 'shc_smoking_status/shc_smoking_status_reference_resolution_test'
 require_relative 'shc_smoking_status/shc_smoking_status_create_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_last_status_value_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_last_status_date_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_cvd_risk_smoking_status_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_quit_status_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_how_many_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_how_long_as_a_smoker_test'
-require_relative 'shc_smoking_status/shc_smoking_status_form_item_new_status_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -79,7 +73,7 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'shc_smoking_status', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_shc_smoking_status_patient_search_test
       test from: :smart_health_checks_v040_shc_smoking_status_code_search_test
       test from: :smart_health_checks_v040_shc_smoking_status_patient_code_search_test
@@ -87,13 +81,6 @@ read succeeds.
       test from: :smart_health_checks_v040_shc_smoking_status_must_support_test
       test from: :smart_health_checks_v040_shc_smoking_status_reference_resolution_test
       test from: :smart_health_checks_v040_shc_smoking_status_create_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_last_status_value_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_last_status_date_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_cvd_risk_smoking_status_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_quit_status_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_how_many_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_how_long_as_a_smoker_test
-      test from: :smart_health_checks_v040_shc_smoking_status_form_item_new_status_test
     end
   end
 end

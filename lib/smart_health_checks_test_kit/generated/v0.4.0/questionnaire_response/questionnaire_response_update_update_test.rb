@@ -1,5 +1,6 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/test_modules/update_test'
-require 'inferno_suite_generator/core/group_metadata'
 require 'inferno_suite_generator/utils/references_keeper'
 
 module SmartHealthChecksTestKit
@@ -9,15 +10,12 @@ module SmartHealthChecksTestKit
 
       title '(SHALL) Server returns correct QuestionnaireResponse resource from QuestionnaireResponse update interaction (Update).'
       description 'A server SHALL support the QuestionnaireResponse update interaction (Update).'
-      
-
-      
 
       id :smart_health_checks_v040_questionnaire_response_update_update_test
 
-        def resource_type
-          'QuestionnaireResponse'
-        end
+      def resource_type
+        'QuestionnaireResponse'
+      end
 
       def self.demodata
         @demodata ||= InfernoSuiteGenerator::Generator::IGDemodata.new(
@@ -34,9 +32,7 @@ module SmartHealthChecksTestKit
       end
 
       def resource_to_create_filter
-        
         nil
-        
       end
 
       run do

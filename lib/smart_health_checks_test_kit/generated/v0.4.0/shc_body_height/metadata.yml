@@ -15,6 +15,8 @@
   :expectation: SHALL
 - :code: create
   :expectation: SHALL
+:update_create: false
+:update_create_expectation: MAY
 :operations: []
 :searches:
 - :names:
@@ -266,22 +268,6 @@
   :file_name: shc_body_height_reference_resolution_test.rb
 - :id: smart_health_checks_v040_shc_body_height_create_test
   :file_name: shc_body_height_create_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_length_height_last_result_value_test
-  :file_name: shc_body_height_form_item_length_height_last_result_value_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_length_height_last_result_date_test
-  :file_name: shc_body_height_form_item_length_height_last_result_date_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_height_last_result_value_test
-  :file_name: shc_body_height_form_item_height_last_result_value_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_height_last_result_date_test
-  :file_name: shc_body_height_form_item_height_last_result_date_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_bmi_new_result_test
-  :file_name: shc_body_height_form_item_bmi_new_result_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_cvd_risk_height_test
-  :file_name: shc_body_height_form_item_cvd_risk_height_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_length_height_new_result_test
-  :file_name: shc_body_height_form_item_length_height_new_result_test.rb
-- :id: smart_health_checks_v040_shc_body_height_form_item_height_new_result_test
-  :file_name: shc_body_height_form_item_height_new_result_test.rb
 :id: smart_health_checks_v040_shc_body_height
 :file_name: shc_body_height_group.rb
 :delayed_references: []

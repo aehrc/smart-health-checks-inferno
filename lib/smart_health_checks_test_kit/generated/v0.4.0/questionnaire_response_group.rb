@@ -1,5 +1,6 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'questionnaire_response/questionnaire_response_patient_search_test'
 require_relative 'questionnaire_response/questionnaire_response_questionnaire_search_test'
 require_relative 'questionnaire_response/questionnaire_response_status_search_test'
@@ -12,9 +13,6 @@ require_relative 'questionnaire_response/questionnaire_response_reference_resolu
 require_relative 'questionnaire_response/questionnaire_response_create_test'
 require_relative 'questionnaire_response/questionnaire_response_update_update_test'
 require_relative 'questionnaire_response/questionnaire_response_update_create_update_test'
-require_relative 'questionnaire_response/questionnaire_response_latest_completed_health_check_search_test'
-require_relative 'questionnaire_response/questionnaire_response_form_item_health_check_already_in_progress_test'
-require_relative 'questionnaire_response/questionnaire_response_form_item_date_of_last_completed_health_check_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -81,7 +79,7 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'questionnaire_response', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_questionnaire_response_patient_search_test
       test from: :smart_health_checks_v040_questionnaire_response_questionnaire_search_test
       test from: :smart_health_checks_v040_questionnaire_response_status_search_test
@@ -94,9 +92,6 @@ read succeeds.
       test from: :smart_health_checks_v040_questionnaire_response_create_test
       test from: :smart_health_checks_v040_questionnaire_response_update_update_test
       test from: :smart_health_checks_v040_questionnaire_response_update_new_update_test
-      test from: :smart_health_checks_v040_questionnaire_response_latest_completed_health_check_search_test
-      test from: :smart_health_checks_v040_questionnaire_response_form_item_health_check_already_in_progress_test
-      test from: :smart_health_checks_v040_questionnaire_response_form_item_date_of_last_completed_health_check_test
     end
   end
 end

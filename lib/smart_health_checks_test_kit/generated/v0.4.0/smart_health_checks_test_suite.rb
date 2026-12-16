@@ -1,21 +1,21 @@
+# frozen_string_literal: true
+
 require 'base64'
 require 'inferno/dsl/oauth_credentials'
-require 'inferno_suite_generator/core/group_metadata'
 require 'inferno_suite_generator/utils/helpers'
 require 'inferno_suite_generator/utils/fhirpath_lab_message_linker'
-require 'inferno_suite_generator/utils/session_resource_endpoint'
+require 'inferno_suite_generator/utils/resource_keeper_endpoints'
 require 'inferno_suite_generator/utils/validation_message_overrides'
 require_relative '../../version'
- require_relative '../../outer_groups/teardown'
+require_relative '../../outer_groups/teardown'
 
- require_relative '../../ext/fhir_client_request_patch_payload'
- require_relative '../../ext/crud'
- require_relative '../../ext/patch_format'
-
+require_relative '../../ext/fhir_client_request_patch_payload'
+require_relative '../../ext/crud'
+require_relative '../../ext/patch_format'
 
 require_relative 'patient_group'
 require_relative 'allergy_intolerance_group'
-require_relative 'condition_group'
+require_relative 'shc_condition_group'
 require_relative 'immunization_group'
 require_relative 'medication_statement_group'
 require_relative 'shc_blood_pressure_group'
@@ -33,7 +33,7 @@ require_relative 'practitioner_group'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
-    class SmartHealthChecksTestSuite < Inferno::TestSuite
+    class SmartHealthChecksTestSuite < Inferno::TestSuite # rubocop:disable Metrics/ClassLength
       title 'Smart Health Checks v0.4.0'
       description %(
         The Smart Health Checks Test Kit tests systems for their conformance to the [Smart Health Checks Implementation Guide](https://smartforms.csiro.au/ig/0.4.0/index.html).
@@ -55,34 +55,32 @@ module SmartHealthChecksTestKit
 
       VERSION_SPECIFIC_MESSAGE_FILTERS = [].freeze
 
-      VALIDATION_MESSAGE_OVERRIDES = [{"pattern"=>"Internal validator error occurred: Internal terminology validator error\\.\\s+Could not find value set ", "from"=>["error"], "to"=>"warning"}].freeze
+      VALIDATION_MESSAGE_OVERRIDES = [{ 'pattern' => 'Internal validator error occurred: Internal terminology validator error\\.\\s+Could not find value set ', 'from' => ['error'], 'to' => 'warning' }].freeze
 
-      
       FHIRPATHLAB_URL = 'https://fhirpath-lab.com/FhirPath'
 
-      session_resource_handler = InfernoSuiteGenerator::FhirpathLabCors.new(
-        InfernoSuiteGenerator::FetchResourceEndpoint, lab_url: FHIRPATHLAB_URL
-      )
-      suite_endpoint :get, '/resources/:session_id/:resource_type/:resource_id', session_resource_handler
-      suite_endpoint :options, '/resources/:session_id/:resource_type/:resource_id', session_resource_handler
-      
+      suite_endpoint :get, '/resources/:session_id/:resource_type/:resource_id',
+                     InfernoSuiteGenerator::FetchResourceEndpoint
+      suite_endpoint :delete, '/resources/:session_id',
+                     InfernoSuiteGenerator::DeleteSessionResourcesEndpoint
 
       def self.metadata
         @metadata ||= YAML.load_file(File.join(__dir__, 'metadata.yml'), aliases: true)[:groups].map do |raw_metadata|
-            InfernoSuiteGenerator::Generator::GroupMetadata.new(raw_metadata)
-          end
+          Generator::GroupMetadata.new(raw_metadata)
+        end
       end
 
       fhir_resource_validator do
         extend InfernoSuiteGenerator::ValidationMessageOverrides
+
         message_overrides VALIDATION_MESSAGE_OVERRIDES
 
         igs '/home/igs/0.4.0-845469b.tgz'
         message_filters = [
-                            "The value provided ('xml') was not found in the value set 'MimeType'",
-                            "The value provided ('json') was not found in the value set 'MimeType'",
-                            "The value provided ('ttl') was not found in the value set 'MimeType'"
-                          ] + VERSION_SPECIFIC_MESSAGE_FILTERS
+          "The value provided ('xml') was not found in the value set 'MimeType'",
+          "The value provided ('json') was not found in the value set 'MimeType'",
+          "The value provided ('ttl') was not found in the value set 'MimeType'"
+        ] + VERSION_SPECIFIC_MESSAGE_FILTERS
 
         cli_context do
           txServer ENV.fetch('TX_SERVER_URL', 'https://tx.dev.hl7.org.au/fhir')
@@ -94,7 +92,7 @@ module SmartHealthChecksTestKit
           Helpers.is_message_exist_in_list(message_filters, message.message)
         end
 
-        perform_additional_validation do |resource, profile_url|
+        perform_additional_validation do |resource, _profile_url|
           ProvenanceValidator.validate(resource) if resource.instance_of?(FHIR::Provenance)
         end
       end
@@ -115,26 +113,25 @@ module SmartHealthChecksTestKit
       ]
 
       input :url,
-        title: 'FHIR Endpoint',
-        description: 'URL of the FHIR endpoint',
-        default: 'https://proxy.smartforms.io/fhir'
+            title: 'FHIR Endpoint',
+            description: 'URL of the FHIR endpoint',
+            default: 'https://proxy.smartforms.io/fhir'
       input :smart_credentials,
-        title: 'OAuth Credentials',
-        type: :oauth_credentials,
-        optional: true
+            title: 'OAuth Credentials',
+            type: :oauth_credentials,
+            optional: true
       input :header_name,
             title: 'Header name',
             optional: true
       input :header_value,
             title: 'Header value',
             optional: true
-      
+
       input :extra_bundle,
             title: 'Extra Transaction Bundle',
             description: 'A FHIR Bundle containing resources to be included as patch requests in the test suite.',
             type: 'textarea',
             optional: true
-      
 
       fhir_client do
         url :url
@@ -145,45 +142,42 @@ module SmartHealthChecksTestKit
       group do
         title 'Smart Health Checks FHIR API'
         id :smart_health_checks_v040_fhir_api
-      
-      
+
         group from: :smart_health_checks_v040_patient
-      
+
         group from: :smart_health_checks_v040_allergy_intolerance
-      
-        group from: :smart_health_checks_v040_condition
-      
+
+        group from: :smart_health_checks_v040_shc_condition
+
         group from: :smart_health_checks_v040_immunization
-      
+
         group from: :smart_health_checks_v040_medication_statement
-      
+
         group from: :smart_health_checks_v040_shc_blood_pressure
-      
+
         group from: :smart_health_checks_v040_shc_body_height
-      
+
         group from: :smart_health_checks_v040_shc_body_weight
-      
+
         group from: :smart_health_checks_v040_shc_head_circumference
-      
+
         group from: :smart_health_checks_v040_shc_heart_rate
-      
+
         group from: :smart_health_checks_v040_shc_heart_rhythm
-      
+
         group from: :smart_health_checks_v040_shc_pathology_result
-      
+
         group from: :smart_health_checks_v040_shc_smoking_status
-      
+
         group from: :smart_health_checks_v040_shc_waist_circumference
-      
+
         group from: :smart_health_checks_v040_questionnaire_response
-      
+
         group from: :smart_health_checks_v040_encounter
-      
+
         group from: :smart_health_checks_v040_practitioner
-      
-      
+
         group from: :smart_health_checks_v030_draft_teardown
-      
       end
     end
   end

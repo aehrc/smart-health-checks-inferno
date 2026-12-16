@@ -1,37 +1,9 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'patient/patient_read_test'
 require_relative 'patient/patient_validation_test'
 require_relative 'patient/patient_must_support_test'
-require_relative 'patient/patient_form_item_name_test'
-require_relative 'patient/patient_form_item_preferred_name_test'
-require_relative 'patient/patient_form_item_administrative_gender_test'
-require_relative 'patient/patient_form_item_date_of_birth_test'
-require_relative 'patient/patient_form_item_age_test'
-require_relative 'patient/patient_form_item_aboriginal_and_or_torres_strait_islander_status_test'
-require_relative 'patient/patient_form_item_registered_for_closing_the_gap_pbs_co_payment_measure_ctg_test'
-require_relative 'patient/patient_form_item_preferred_pronouns_test'
-require_relative 'patient/patient_form_item_gender_identity_test'
-require_relative 'patient/patient_form_item_sex_assigned_at_birth_test'
-require_relative 'patient/patient_form_item_home_phone_test'
-require_relative 'patient/patient_form_item_mobile_phone_test'
-require_relative 'patient/patient_form_item_home_address_no_fixed_address_test'
-require_relative 'patient/patient_form_item_home_address_street_address_test'
-require_relative 'patient/patient_form_item_home_address_city_test'
-require_relative 'patient/patient_form_item_home_address_state_test'
-require_relative 'patient/patient_form_item_home_address_postcode_test'
-require_relative 'patient/patient_form_item_postal_address_purpose_of_use_test'
-require_relative 'patient/patient_form_item_postal_address_street_address_test'
-require_relative 'patient/patient_form_item_postal_address_city_test'
-require_relative 'patient/patient_form_item_postal_address_state_test'
-require_relative 'patient/patient_form_item_postal_address_postcode_test'
-require_relative 'patient/patient_form_item_emergency_contact_name_test'
-require_relative 'patient/patient_form_item_emergency_contact_phone_test'
-require_relative 'patient/patient_form_item_medicare_number_number_test'
-require_relative 'patient/patient_form_item_medicare_number_reference_number_test'
-require_relative 'patient/patient_form_item_medicare_number_expiry_test'
-require_relative 'patient/patient_form_item_pensioner_card_number_test'
-require_relative 'patient/patient_form_item_health_care_card_number_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -79,39 +51,10 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'patient', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_patient_read_test
       test from: :smart_health_checks_v040_patient_validation_test
       test from: :smart_health_checks_v040_patient_must_support_test
-      test from: :smart_health_checks_v040_patient_form_item_name_test
-      test from: :smart_health_checks_v040_patient_form_item_preferred_name_test
-      test from: :smart_health_checks_v040_patient_form_item_administrative_gender_test
-      test from: :smart_health_checks_v040_patient_form_item_date_of_birth_test
-      test from: :smart_health_checks_v040_patient_form_item_age_test
-      test from: :smart_health_checks_v040_patient_form_item_aboriginal_and_or_torres_strait_islander_status_test
-      test from: :smart_health_checks_v040_patient_form_item_registered_for_closing_the_gap_pbs_co_payment_measure_ctg_test
-      test from: :smart_health_checks_v040_patient_form_item_preferred_pronouns_test
-      test from: :smart_health_checks_v040_patient_form_item_gender_identity_test
-      test from: :smart_health_checks_v040_patient_form_item_sex_assigned_at_birth_test
-      test from: :smart_health_checks_v040_patient_form_item_home_phone_test
-      test from: :smart_health_checks_v040_patient_form_item_mobile_phone_test
-      test from: :smart_health_checks_v040_patient_form_item_home_address_no_fixed_address_test
-      test from: :smart_health_checks_v040_patient_form_item_home_address_street_address_test
-      test from: :smart_health_checks_v040_patient_form_item_home_address_city_test
-      test from: :smart_health_checks_v040_patient_form_item_home_address_state_test
-      test from: :smart_health_checks_v040_patient_form_item_home_address_postcode_test
-      test from: :smart_health_checks_v040_patient_form_item_postal_address_purpose_of_use_test
-      test from: :smart_health_checks_v040_patient_form_item_postal_address_street_address_test
-      test from: :smart_health_checks_v040_patient_form_item_postal_address_city_test
-      test from: :smart_health_checks_v040_patient_form_item_postal_address_state_test
-      test from: :smart_health_checks_v040_patient_form_item_postal_address_postcode_test
-      test from: :smart_health_checks_v040_patient_form_item_emergency_contact_name_test
-      test from: :smart_health_checks_v040_patient_form_item_emergency_contact_phone_test
-      test from: :smart_health_checks_v040_patient_form_item_medicare_number_number_test
-      test from: :smart_health_checks_v040_patient_form_item_medicare_number_reference_number_test
-      test from: :smart_health_checks_v040_patient_form_item_medicare_number_expiry_test
-      test from: :smart_health_checks_v040_patient_form_item_pensioner_card_number_test
-      test from: :smart_health_checks_v040_patient_form_item_health_care_card_number_test
     end
   end
 end

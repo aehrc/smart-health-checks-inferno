@@ -15,6 +15,8 @@
   :expectation: SHALL
 - :code: create
   :expectation: SHALL
+:update_create: false
+:update_create_expectation: MAY
 :operations: []
 :searches:
 - :names:
@@ -212,20 +214,6 @@
   :file_name: shc_smoking_status_reference_resolution_test.rb
 - :id: smart_health_checks_v040_shc_smoking_status_create_test
   :file_name: shc_smoking_status_create_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_last_status_value_test
-  :file_name: shc_smoking_status_form_item_last_status_value_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_last_status_date_test
-  :file_name: shc_smoking_status_form_item_last_status_date_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_cvd_risk_smoking_status_test
-  :file_name: shc_smoking_status_form_item_cvd_risk_smoking_status_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_quit_status_test
-  :file_name: shc_smoking_status_form_item_quit_status_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_how_many_test
-  :file_name: shc_smoking_status_form_item_how_many_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_how_long_as_a_smoker_test
-  :file_name: shc_smoking_status_form_item_how_long_as_a_smoker_test.rb
-- :id: smart_health_checks_v040_shc_smoking_status_form_item_new_status_test
-  :file_name: shc_smoking_status_form_item_new_status_test.rb
 :id: smart_health_checks_v040_shc_smoking_status
 :file_name: shc_smoking_status_group.rb
 :delayed_references: []

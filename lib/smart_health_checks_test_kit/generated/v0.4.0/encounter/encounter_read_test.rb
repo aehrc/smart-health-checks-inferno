@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/test_modules/read_test'
 
 module SmartHealthChecksTestKit
@@ -8,13 +10,11 @@ module SmartHealthChecksTestKit
       title '(SHALL) Server returns correct Encounter resource from Encounter read interaction'
       description 'A server SHALL support the Encounter read interaction.'
 
-      
       input :encounter_ids,
             title: 'Encounter IDs',
             description: 'Comma separated list of encounter IDs that in sum contain all MUST SUPPORT elements',
             default: 'health-check-pat-sf',
             optional: true
-      
 
       id :smart_health_checks_v040_encounter_read_test
 

@@ -1,5 +1,6 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'shc_body_height/shc_body_height_patient_search_test'
 require_relative 'shc_body_height/shc_body_height_code_search_test'
 require_relative 'shc_body_height/shc_body_height_patient_code_search_test'
@@ -7,14 +8,6 @@ require_relative 'shc_body_height/shc_body_height_validation_test'
 require_relative 'shc_body_height/shc_body_height_must_support_test'
 require_relative 'shc_body_height/shc_body_height_reference_resolution_test'
 require_relative 'shc_body_height/shc_body_height_create_test'
-require_relative 'shc_body_height/shc_body_height_form_item_length_height_last_result_value_test'
-require_relative 'shc_body_height/shc_body_height_form_item_length_height_last_result_date_test'
-require_relative 'shc_body_height/shc_body_height_form_item_height_last_result_value_test'
-require_relative 'shc_body_height/shc_body_height_form_item_height_last_result_date_test'
-require_relative 'shc_body_height/shc_body_height_form_item_bmi_new_result_test'
-require_relative 'shc_body_height/shc_body_height_form_item_cvd_risk_height_test'
-require_relative 'shc_body_height/shc_body_height_form_item_length_height_new_result_test'
-require_relative 'shc_body_height/shc_body_height_form_item_height_new_result_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -80,7 +73,7 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'shc_body_height', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_shc_body_height_patient_search_test
       test from: :smart_health_checks_v040_shc_body_height_code_search_test
       test from: :smart_health_checks_v040_shc_body_height_patient_code_search_test
@@ -88,14 +81,6 @@ read succeeds.
       test from: :smart_health_checks_v040_shc_body_height_must_support_test
       test from: :smart_health_checks_v040_shc_body_height_reference_resolution_test
       test from: :smart_health_checks_v040_shc_body_height_create_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_length_height_last_result_value_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_length_height_last_result_date_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_height_last_result_value_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_height_last_result_date_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_bmi_new_result_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_cvd_risk_height_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_length_height_new_result_test
-      test from: :smart_health_checks_v040_shc_body_height_form_item_height_new_result_test
     end
   end
 end

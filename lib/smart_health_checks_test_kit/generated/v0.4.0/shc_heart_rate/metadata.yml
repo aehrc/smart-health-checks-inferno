@@ -15,6 +15,8 @@
   :expectation: SHALL
 - :code: create
   :expectation: SHALL
+:update_create: false
+:update_create_expectation: MAY
 :operations: []
 :searches:
 - :names:
@@ -263,12 +265,6 @@
   :file_name: shc_heart_rate_reference_resolution_test.rb
 - :id: smart_health_checks_v040_shc_heart_rate_create_test
   :file_name: shc_heart_rate_create_test.rb
-- :id: smart_health_checks_v040_shc_heart_rate_form_item_heart_rate_last_result_value_test
-  :file_name: shc_heart_rate_form_item_heart_rate_last_result_value_test.rb
-- :id: smart_health_checks_v040_shc_heart_rate_form_item_heart_rate_last_result_date_test
-  :file_name: shc_heart_rate_form_item_heart_rate_last_result_date_test.rb
-- :id: smart_health_checks_v040_shc_heart_rate_form_item_heart_rate_new_result_test
-  :file_name: shc_heart_rate_form_item_heart_rate_new_result_test.rb
 :id: smart_health_checks_v040_shc_heart_rate
 :file_name: shc_heart_rate_group.rb
 :delayed_references: []

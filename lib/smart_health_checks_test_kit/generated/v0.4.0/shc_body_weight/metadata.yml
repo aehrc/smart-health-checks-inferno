@@ -15,6 +15,8 @@
   :expectation: SHALL
 - :code: create
   :expectation: SHALL
+:update_create: false
+:update_create_expectation: MAY
 :operations: []
 :searches:
 - :names:
@@ -266,16 +268,6 @@
   :file_name: shc_body_weight_reference_resolution_test.rb
 - :id: smart_health_checks_v040_shc_body_weight_create_test
   :file_name: shc_body_weight_create_test.rb
-- :id: smart_health_checks_v040_shc_body_weight_form_item_weight_last_result_value_test
-  :file_name: shc_body_weight_form_item_weight_last_result_value_test.rb
-- :id: smart_health_checks_v040_shc_body_weight_form_item_weight_last_result_date_test
-  :file_name: shc_body_weight_form_item_weight_last_result_date_test.rb
-- :id: smart_health_checks_v040_shc_body_weight_form_item_bmi_last_result_value_test
-  :file_name: shc_body_weight_form_item_bmi_last_result_value_test.rb
-- :id: smart_health_checks_v040_shc_body_weight_form_item_cvd_risk_weight_test
-  :file_name: shc_body_weight_form_item_cvd_risk_weight_test.rb
-- :id: smart_health_checks_v040_shc_body_weight_form_item_weight_new_result_test
-  :file_name: shc_body_weight_form_item_weight_new_result_test.rb
 :id: smart_health_checks_v040_shc_body_weight
 :file_name: shc_body_weight_group.rb
 :delayed_references: []

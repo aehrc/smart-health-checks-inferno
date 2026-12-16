@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/test_modules/read_test'
 
 module SmartHealthChecksTestKit
@@ -8,13 +10,11 @@ module SmartHealthChecksTestKit
       title '(SHALL) Server returns correct Patient resource from Patient read interaction'
       description 'A server SHALL support the Patient read interaction.'
 
-      
       input :patient_ids,
             title: 'Patient IDs',
             description: 'Comma separated list of patient IDs that in sum contain all MUST SUPPORT elements',
             default: 'pat-sf, baby-smith-john',
             optional: true
-      
 
       id :smart_health_checks_v040_patient_read_test
 

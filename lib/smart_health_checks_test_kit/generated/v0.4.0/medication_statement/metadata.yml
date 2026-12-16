@@ -17,6 +17,8 @@
   :expectation: SHALL
 - :code: patch
   :expectation: SHALL
+:update_create: false
+:update_create_expectation: MAY
 :operations: []
 :searches:
 - :names:
@@ -204,20 +206,6 @@
   :file_name: medication_statement_create_test.rb
 - :id: smart_health_checks_v040_medication_statement_fhirpath_json_patch_test
   :file_name: medication_statement_fhir_path_json_patch_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_recorded_medications_medication_test
-  :file_name: medication_statement_form_item_recorded_medications_medication_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_recorded_medications_status_test
-  :file_name: medication_statement_form_item_recorded_medications_status_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_recorded_medications_dosage_test
-  :file_name: medication_statement_form_item_recorded_medications_dosage_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_recorded_medications_clinical_indication_test
-  :file_name: medication_statement_form_item_recorded_medications_clinical_indication_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_recorded_medications_comment_test
-  :file_name: medication_statement_form_item_recorded_medications_comment_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_new_medications_test
-  :file_name: medication_statement_form_item_new_medications_test.rb
-- :id: smart_health_checks_v040_medication_statement_form_item_recorded_medications_test
-  :file_name: medication_statement_form_item_recorded_medications_test.rb
 :id: smart_health_checks_v040_medication_statement
 :file_name: medication_statement_group.rb
 :delayed_references: []

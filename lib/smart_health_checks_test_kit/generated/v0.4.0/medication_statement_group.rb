@@ -1,5 +1,6 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/core/ig_demodata'
-require 'inferno_suite_generator/core/group_metadata'
 require_relative 'medication_statement/medication_statement_patient_search_test'
 require_relative 'medication_statement/medication_statement_status_search_test'
 require_relative 'medication_statement/medication_statement_patient_status_search_test'
@@ -8,13 +9,6 @@ require_relative 'medication_statement/medication_statement_must_support_test'
 require_relative 'medication_statement/medication_statement_reference_resolution_test'
 require_relative 'medication_statement/medication_statement_create_test'
 require_relative 'medication_statement/medication_statement_fhir_path_json_patch_test'
-require_relative 'medication_statement/medication_statement_form_item_recorded_medications_medication_test'
-require_relative 'medication_statement/medication_statement_form_item_recorded_medications_status_test'
-require_relative 'medication_statement/medication_statement_form_item_recorded_medications_dosage_test'
-require_relative 'medication_statement/medication_statement_form_item_recorded_medications_clinical_indication_test'
-require_relative 'medication_statement/medication_statement_form_item_recorded_medications_comment_test'
-require_relative 'medication_statement/medication_statement_form_item_new_medications_test'
-require_relative 'medication_statement/medication_statement_form_item_recorded_medications_test'
 
 module SmartHealthChecksTestKit
   module SmartHealthChecksV040
@@ -80,7 +74,7 @@ read succeeds.
       def self.metadata
         @metadata ||= InfernoSuiteGenerator::Generator::GroupMetadata.new(YAML.load_file(File.join(__dir__, 'medication_statement', 'metadata.yml'), aliases: true))
       end
-  
+
       test from: :smart_health_checks_v040_medication_statement_patient_search_test
       test from: :smart_health_checks_v040_medication_statement_status_search_test
       test from: :smart_health_checks_v040_medication_statement_patient_status_search_test
@@ -89,13 +83,6 @@ read succeeds.
       test from: :smart_health_checks_v040_medication_statement_reference_resolution_test
       test from: :smart_health_checks_v040_medication_statement_create_test
       test from: :smart_health_checks_v040_medication_statement_fhirpath_json_patch_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_recorded_medications_medication_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_recorded_medications_status_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_recorded_medications_dosage_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_recorded_medications_clinical_indication_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_recorded_medications_comment_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_new_medications_test
-      test from: :smart_health_checks_v040_medication_statement_form_item_recorded_medications_test
     end
   end
 end

@@ -17,6 +17,8 @@
   :expectation: SHALL
 - :code: patch
   :expectation: SHALL
+:update_create: false
+:update_create_expectation: MAY
 :operations: []
 :searches:
 - :names:
@@ -148,18 +150,6 @@
   :file_name: allergy_intolerance_create_test.rb
 - :id: smart_health_checks_v040_allergy_intolerance_fhirpath_json_patch_test
   :file_name: allergy_intolerance_fhir_path_json_patch_test.rb
-- :id: smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_substance_test
-  :file_name: allergy_intolerance_form_item_recorded_adverse_reaction_risks_substance_test.rb
-- :id: smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_status_test
-  :file_name: allergy_intolerance_form_item_recorded_adverse_reaction_risks_status_test.rb
-- :id: smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_manifestation_test
-  :file_name: allergy_intolerance_form_item_recorded_adverse_reaction_risks_manifestation_test.rb
-- :id: smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_comment_test
-  :file_name: allergy_intolerance_form_item_recorded_adverse_reaction_risks_comment_test.rb
-- :id: smart_health_checks_v040_allergy_intolerance_form_item_new_adverse_reaction_risks_test
-  :file_name: allergy_intolerance_form_item_new_adverse_reaction_risks_test.rb
-- :id: smart_health_checks_v040_allergy_intolerance_form_item_recorded_adverse_reaction_risks_test
-  :file_name: allergy_intolerance_form_item_recorded_adverse_reaction_risks_test.rb
 :id: smart_health_checks_v040_allergy_intolerance
 :file_name: allergy_intolerance_group.rb
 :delayed_references: []

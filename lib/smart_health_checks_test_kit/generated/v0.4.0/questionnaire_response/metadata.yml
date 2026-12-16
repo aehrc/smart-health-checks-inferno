@@ -235,12 +235,6 @@
   :file_name: questionnaire_response_update_update_test.rb
 - :id: smart_health_checks_v040_questionnaire_response_update_new_update_test
   :file_name: questionnaire_response_update_create_update_test.rb
-- :id: smart_health_checks_v040_questionnaire_response_latest_completed_health_check_search_test
-  :file_name: questionnaire_response_latest_completed_health_check_search_test.rb
-- :id: smart_health_checks_v040_questionnaire_response_form_item_health_check_already_in_progress_test
-  :file_name: questionnaire_response_form_item_health_check_already_in_progress_test.rb
-- :id: smart_health_checks_v040_questionnaire_response_form_item_date_of_last_completed_health_check_test
-  :file_name: questionnaire_response_form_item_date_of_last_completed_health_check_test.rb
 :id: smart_health_checks_v040_questionnaire_response
 :file_name: questionnaire_response_group.rb
 :delayed_references: []

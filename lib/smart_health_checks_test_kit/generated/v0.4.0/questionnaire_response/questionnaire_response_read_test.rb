@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'inferno_suite_generator/test_modules/read_test'
 
 module SmartHealthChecksTestKit
@@ -7,8 +9,6 @@ module SmartHealthChecksTestKit
 
       title '(SHALL) Server returns correct QuestionnaireResponse resource from QuestionnaireResponse read interaction'
       description 'A server SHALL support the QuestionnaireResponse read interaction.'
-
-      
 
       id :smart_health_checks_v040_questionnaire_response_read_test
 
