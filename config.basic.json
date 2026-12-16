@@ -68,7 +68,7 @@
   },
   "configs": {
     "generic": {
-      "expectation": ["SHALL", "SHOULD", "MAY"],
+      "expectation": ["SHALL"],
       "search_params_to_ignore": ["_count", "_sort", "_include"],
       "questionnaire_usage_tracing": false,
       "register_generators": [

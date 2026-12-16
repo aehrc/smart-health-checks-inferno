@@ -6,7 +6,7 @@ AllCops:
   Exclude:
     - 'smart_health_checks_test_kit.gemspec'
     - 'lib/smart_health_checks_test_kit/ext/**/*'
-    - 'lib/smart_health_checks_test_kit/generated/**/*'
+    # - 'lib/smart_health_checks_test_kit/generated/**/*'
 
 Style/Documentation:
   Enabled: false

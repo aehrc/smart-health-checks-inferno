@@ -18,7 +18,7 @@ module SmartHealthChecksTestKit
 
     def matches?(resource)
       resource['resourceType'] == resource_type &&
-        @criteria.all? { |name, values| (tokens(resource[name]) & values).any? }
+        @criteria.all? { |name, values| tokens(resource[name]).intersect?(values) }
     end
 
     private
