@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'erb'
 require_relative 'item_overrides'
 
 module SmartHealthChecksTestKit
@@ -19,6 +20,10 @@ module SmartHealthChecksTestKit
       KIT_DATA = "the test kit's data"
       PATCH_DATA = "#{KIT_DATA} or the Extra Transaction Bundle input".freeze
 
+      FHIRPATH_LAB = 'https://fhirpath-lab.com/FhirPath'
+      # The published assembled form: the IG package holds only its sections, as separate questionnaires.
+      HOSTED_FORM = 'https://smartforms.csiro.au/api/fhir/Questionnaire/AboriginalTorresStraitIslanderHealthCheck'
+
       def initialize(item, label, notes: [])
         @item = item
         @label = label
@@ -27,10 +32,16 @@ module SmartHealthChecksTestKit
 
       def to_s
         section = ", in the #{@item.ancestors.first} section" if @item.ancestors.any?
-        ["Form item **#{@label}**#{section}.", *body].join("\n")
+        ["Form item **#{@label}**#{section}.", *body, '', link_id_line].join("\n")
       end
 
       private
+
+      def link_id_line
+        query = { expression: "repeat(item).where(linkId = '#{@item.link_id}')", resource: HOSTED_FORM }
+                .map { |name, value| "#{name}=#{ERB::Util.url_encode(value)}" }.join('&')
+        "linkId: [`#{@item.link_id}`](#{FHIRPATH_LAB}?#{query}) (opens the item in FHIRPath Lab)"
+      end
 
       def body
         group = @item.group.title.delete_prefix("#{@item.group.resource} ")

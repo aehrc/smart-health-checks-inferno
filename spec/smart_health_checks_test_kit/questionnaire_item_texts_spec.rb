@@ -111,7 +111,16 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       ```
 
       The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
+
+      linkId: [`obs-weight-lastresult`](https://fhirpath-lab.com/FhirPath?expression=repeat%28item%29.where%28linkId%20%3D%20%27obs-weight-lastresult%27%29&resource=https%3A%2F%2Fsmartforms.csiro.au%2Fapi%2Ffhir%2FQuestionnaire%2FAboriginalTorresStraitIslanderHealthCheck) (opens the item in FHIRPath Lab)
     MARKDOWN
+  end
+
+  it 'links the linkId of every item to that item in FHIRPath Lab' do
+    expect(texts).to all(satisfy do |text|
+      text.description.include?("linkId: [`#{text.item.link_id}`](https://fhirpath-lab.com/FhirPath?") &&
+        text.description.include?("%27#{text.item.link_id}%27")
+    end)
   end
 
   it 'holds the FHIRPath expression of every item the form fills or shows in a code block' do
@@ -131,7 +140,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
     end
 
-    expect(prose_lines.values.max).to be <= 4
+    expect(prose_lines.values.max).to be <= 5
   end
 
   it 'says an older result can pass only where the form reads the latest of a sorted search' do
@@ -156,11 +165,11 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     note = "\n\nOnly element presence is checked, on a fetched problem: the test checks neither the diagnosis code " \
            "nor the form's filter on active and confirmed status."
 
-    expect(diagnoses.map { |link_id| description(link_id) }).to all(end_with(note))
+    expect(diagnoses.map { |link_id| description(link_id) }).to all(include(note))
   end
 
   it 'says Sex assigned at birth checks only element presence, without the form filters on the extension' do
-    expect(description('56ef44bb-3d1d-4972-aad1-834b69185d61')).to end_with(
+    expect(description('56ef44bb-3d1d-4972-aad1-834b69185d61')).to include(
       "\n\nOnly element presence is checked, on the Patient: the test does not apply the form's filters on the " \
       "extension's type and end date."
     )
@@ -179,12 +188,14 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       The form creates a Body Weight from its answers.
 
       This test repeats the result of this group's create test. The resource that test sends is a sample from the test kit's data, not the form's own output.
+
+      linkId: [`obs-weight-newresult`](https://fhirpath-lab.com/FhirPath?expression=repeat%28item%29.where%28linkId%20%3D%20%27obs-weight-newresult%27%29&resource=https%3A%2F%2Fsmartforms.csiro.au%2Fapi%2Ffhir%2FQuestionnaire%2FAboriginalTorresStraitIslanderHealthCheck) (opens the item in FHIRPath Lab)
     MARKDOWN
     expect(description('allergysummary')).to include(
       "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
       "test kit's data or the Extra Transaction Bundle input, not the form's own output."
     )
-    expect(writing_texts.map(&:description)).to all(include("is a sample from the test kit's data").and(end_with(", not the form's own output.")))
+    expect(writing_texts.map(&:description)).to all(include("is a sample from the test kit's data").and(include(", not the form's own output.")))
   end
 
   it 'names a created resource type that starts with a vowel with "an"' do
