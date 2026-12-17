@@ -32,6 +32,12 @@
     "outer_groups": [
       {
         "import_type": "relative",
+        "import_path": "../../outer_groups/form_items_summary",
+        "group_position": "after",
+        "group_id": "smart_health_checks_form_items_summary"
+      },
+      {
+        "import_type": "relative",
         "import_path": "../../outer_groups/teardown",
         "group_position": "after",
         "group_id": "smart_health_checks_v030_draft_teardown"
