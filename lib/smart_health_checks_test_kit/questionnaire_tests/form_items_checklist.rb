@@ -6,9 +6,10 @@ module SmartHealthChecksTestKit
     # The words the generator starts each form item test's description with.
     DESCRIPTION = /^Form item \*\*(?<label>.+?)\*\*(?:, in the (?<section>.+) section)?\.$/
     WORKS = '✅'
-    DOES_NOT = '❌'
+    SKIPPED = '⏭️'
+    FAILED = '❌'
     UNCHECKED = '⬜'
-    MARKS = { 'pass' => WORKS, 'skip' => DOES_NOT, 'fail' => DOES_NOT, 'error' => DOES_NOT }.freeze
+    MARKS = { 'pass' => WORKS, 'skip' => SKIPPED, 'fail' => FAILED, 'error' => FAILED }.freeze
 
     Item = Data.define(:label, :section, :number, :mark)
 
@@ -22,8 +23,7 @@ module SmartHealthChecksTestKit
     end
 
     def to_s
-      [totals, "#{WORKS} works · #{DOES_NOT} the test skipped or failed · #{UNCHECKED} no result yet",
-       *items.group_by(&:section).map { |section, listed| table(section, listed) }].join("\n\n")
+      [totals, legend, *items.group_by(&:section).map { |section, listed| table(section, listed) }].join("\n\n")
     end
 
     private
@@ -47,9 +47,20 @@ module SmartHealthChecksTestKit
     end
 
     def totals
-      counts = items.map(&:mark).tally
-      "**#{counts.fetch(WORKS, 0)} of #{items.size}** form items work with this server's data, " \
-        "#{counts.fetch(DOES_NOT, 0)} do not, and #{counts.fetch(UNCHECKED, 0)} are not checked yet."
+      "**#{count(WORKS)} of #{items.size}** form items work with this server's data, " \
+        "#{count(SKIPPED)} skipped and #{count(FAILED)} failed." \
+        "#{" #{count(UNCHECKED)} have no result yet." if count(UNCHECKED).positive?}"
+    end
+
+    # The empty box appears only when some groups have not run in the session, so its legend does too.
+    def legend
+      marks = ["#{WORKS} works", "#{SKIPPED} skipped: no data to check the item", "#{FAILED} failed"]
+      marks << "#{UNCHECKED} no result yet: its group has not run in this session" if count(UNCHECKED).positive?
+      marks.join(' · ')
+    end
+
+    def count(mark)
+      items.count { |item| item.mark == mark }
     end
 
     def table(section, items)

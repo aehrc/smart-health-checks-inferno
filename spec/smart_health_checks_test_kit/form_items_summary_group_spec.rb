@@ -71,22 +71,22 @@ RSpec.describe SmartHealthChecksTestKit::FormItemsSummaryGroup do
     Inferno::Repositories::Results.new.current_result_for_test_session(test_session.id, test_id: group.tests.first.id)
   end
 
-  it 'shows a tick, a cross or an empty box for each form item, by form section' do
+  it 'shows a tick, a skip mark or a cross for each form item, by form section' do
     suite.groups.first(2).each { |group| run_group(group) }
     result = summary
 
     expect(result.result).to eq('pass')
     expect(result.result_message).to eq(<<~MARKDOWN.strip)
-      **2 of 4** form items work with this server's data, 2 do not, and 0 are not checked yet.
+      **2 of 4** form items work with this server's data, 1 skipped and 1 failed.
 
-      ✅ works · ❌ the test skipped or failed · ⬜ no result yet
+      ✅ works · ⏭️ skipped: no data to check the item · ❌ failed
 
       #### Patient details
 
       | | Form item | Test |
       |---|---|---|
       | ✅ | Name | 1.02 |
-      | ❌ | Age | 1.03 |
+      | ⏭️ | Age | 1.03 |
 
       #### Examination
 
@@ -105,7 +105,11 @@ RSpec.describe SmartHealthChecksTestKit::FormItemsSummaryGroup do
   it 'leaves an empty box for the items that have not run in this session' do
     run_group(suite.groups.first)
 
-    expect(summary.result_message).to include('| ⬜ | Weight > New result |', 'and 2 are not checked yet')
+    expect(summary.result_message).to include(
+      "**1 of 4** form items work with this server's data, 1 skipped and 0 failed. 2 have no result yet.",
+      '❌ failed · ⬜ no result yet: its group has not run in this session',
+      '| ⬜ | Weight > New result |'
+    )
   end
 
   it 'uses the latest result of an item that ran more than once' do
