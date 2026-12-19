@@ -1,0 +1,32 @@
+require_relative '<%= require_path %>'
+
+module <%= suite_module_name %>
+  module <%= module_name %>
+    class <%= class_name %> < Inferno::Test
+      include <%= call.module_name %>
+
+      title <%= title.inspect %>
+      description %(
+<%= description %>
+      )
+
+      id :<%= id %>
+<% if optional? -%>
+      optional
+<% end -%>
+<% call.inputs.each do |input| -%>
+      input :<%= input %>
+<% end -%>
+<% if scratch_key -%>
+
+      def scratch_resources
+        scratch[:<%= scratch_key %>] ||= {}
+      end
+<% end -%>
+
+      run do
+        <%= call_text %>
+      end
+    end
+  end
+end

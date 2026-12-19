@@ -32,6 +32,12 @@
     "outer_groups": [
       {
         "import_type": "relative",
+        "import_path": "../../outer_groups/form_items_summary",
+        "group_position": "after",
+        "group_id": "smart_health_checks_form_items_summary"
+      },
+      {
+        "import_type": "relative",
         "import_path": "../../outer_groups/teardown",
         "group_position": "after",
         "group_id": "smart_health_checks_v030_draft_teardown"
@@ -68,8 +74,17 @@
   },
   "configs": {
     "generic": {
-      "expectation": ["SHALL", "SHOULD", "MAY"],
-      "search_params_to_ignore": ["_count", "_sort", "_include"]
+      "expectation": ["SHALL"],
+      "search_params_to_ignore": ["_count", "_sort", "_include"],
+      "questionnaire_usage_tracing": false,
+      "register_generators": [
+        {
+          "path_to_generator": "./lib/smart_health_checks_test_kit/questionnaire_generator/generator.rb",
+          "generator_class": "SmartHealthChecksTestKit::QuestionnaireGenerator::Generator",
+          "path_to_template": "./lib/smart_health_checks_test_kit/questionnaire_generator/item_test.rb.erb",
+          "test_type": "patch"
+        }
+      ]
     },
     "profiles": {
       "https://smartforms.csiro.au/ig/StructureDefinition/SHCBloodPressure": {

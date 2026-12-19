@@ -1,0 +1,373 @@
+# frozen_string_literal: true
+
+require 'inferno_suite_generator'
+require 'fileutils'
+require 'open3'
+require 'stringio'
+require 'tmpdir'
+require_relative '../../lib/smart_health_checks_test_kit/populate_test'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/latest_completed_health_check_search_test'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/repeat_result_test'
+
+module QuestionnaireGeneratorSpec
+  REPO_ROOT = File.expand_path('../..', __dir__)
+  CONFIG_FILES = ['./config.basic.json', './config.040.json'].freeze
+
+  # Runs the suite generation of `rake smart_health_checks:generate` into `output_dir`, without the custom
+  # generators when `custom` is false, and returns the generated v0.4.0 folder.
+  def self.generate_suite(output_dir, custom: true)
+    RSpec::Mocks.with_temporary_scope do
+      Dir.chdir(REPO_ROOT) do
+        keeper = InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.new(CONFIG_FILES)
+        main_file = File.join(output_dir, 'main.rb')
+        File.write(main_file, '')
+        RSpec::Mocks.allow_message(keeper, :result_folder).and_return(output_dir)
+        RSpec::Mocks.allow_message(keeper, :main_file_path).and_return(main_file)
+        RSpec::Mocks.allow_message(keeper, :custom_generators).and_return([]) unless custom
+        RSpec::Mocks.allow_message(InfernoSuiteGenerator::Generator::GeneratorConfigKeeper, :new).and_return(keeper)
+        quietly { InfernoSuiteGenerator::Generator.generate(CONFIG_FILES) }
+      end
+    end
+    File.join(output_dir, 'v0.4.0')
+  end
+
+  def self.quietly
+    stdout = $stdout
+    stderr = $stderr
+    $stdout = $stderr = StringIO.new
+    yield
+  ensure
+    $stdout = stdout
+    $stderr = stderr
+  end
+
+  def self.generated
+    # The generated tests reach the kit's run-time modules by relative path, which /tmp's symlink would break.
+    @generated ||= {
+      with: generate_suite(File.realpath(Dir.mktmpdir('shc-with-generator'))),
+      without: generate_suite(File.realpath(Dir.mktmpdir('shc-without-generator')), custom: false)
+    }
+  end
+
+  def self.remove_generated
+    @generated&.each_value { |suite_dir| FileUtils.rm_rf(File.dirname(suite_dir)) }
+    @generated = nil
+  end
+end
+
+RSpec.describe 'The SHC questionnaire item test generator' do
+  after(:context) do
+    QuestionnaireGeneratorSpec.remove_generated
+  end
+
+  def group_test_ids(suite_dir, group_file)
+    File.read(File.join(suite_dir, group_file)).scan(/^\s*test from: :(\w+)/).flatten
+  end
+
+  def group_test_files(suite_dir, group_file)
+    File.read(File.join(suite_dir, group_file)).scan(/^require_relative '([^']+)'/).flatten
+        .map { |path| File.join(suite_dir, "#{path}.rb") }
+  end
+
+  def group_files
+    Dir.children(QuestionnaireGeneratorSpec.generated[:without]).grep(/_group\.rb\z/).sort
+  end
+
+  # The tests the SHC generator adds to a group, in the group's order.
+  def added_tests(group_file)
+    own_count = group_test_files(QuestionnaireGeneratorSpec.generated[:without], group_file).size
+    group_test_files(QuestionnaireGeneratorSpec.generated[:with], group_file).drop(own_count).map { |path| load_test(path) }
+  end
+
+  def load_test(path)
+    load path
+    SmartHealthChecksTestKit::SmartHealthChecksV040.const_get(File.read(path)[/class (\w+) < Inferno::Test/, 1])
+  end
+
+  it "lists each group's questionnaire tests after all of the group's own tests" do
+    groups_with_added_tests = group_files.select do |group_file|
+      own = group_test_ids(QuestionnaireGeneratorSpec.generated[:without], group_file)
+      all = group_test_ids(QuestionnaireGeneratorSpec.generated[:with], group_file)
+
+      expect(all.first(own.size)).to eq(own), group_file
+      all.size > own.size
+    end
+
+    expect(groups_with_added_tests).to include('patient_group.rb', 'shc_body_weight_group.rb', 'questionnaire_response_group.rb')
+  end
+
+  it 'adds 4 populate tests and 1 create test to the Body Weight group' do
+    tests = added_tests('shc_body_weight_group.rb')
+
+    expect(tests.count { |test| test.include?(SmartHealthChecksTestKit::PopulateTest) }).to eq(4)
+    expect(tests.count { |test| test.include?(SmartHealthChecksTestKit::RepeatResultTest) }).to eq(1)
+    expect(tests.size).to eq(5)
+  end
+
+  it 'adds the patient + questionnaire + status search before the two QuestionnaireResponse populate tests' do
+    search, *populate = added_tests('questionnaire_response_group.rb')
+    scratch = {}
+    search.new(scratch:).scratch_resources
+
+    expect(search).to include(SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest)
+    expect(search.inputs).to include(:patient_ids)
+    expect(scratch).to have_key(:questionnaire_response_resources)
+    expect(populate.map(&:title)).to contain_exactly(
+      'Can populate status (code) in Health check already in progress?',
+      'Can populate authored (dateTime) in Date of last completed health check'
+    )
+  end
+
+  it 'makes optional exactly the four tests of elements the Patient profile does not mark Must Support, and the search' do
+    optional = group_files.flat_map { |group_file| added_tests(group_file) }.select(&:optional?)
+
+    expect(optional.map(&:title)).to contain_exactly(
+      'Can populate noFixedAddress (boolean) in Home address > No fixed address',
+      'Can populate identifier.value (string) in Medicare number > Number',
+      'Can populate identifier.value (string) in Medicare number > Reference number',
+      'Can populate identifier.period.end (dateTime) in Medicare number > Expiry',
+      'Server returns completed health checks for QuestionnaireResponse search by patient + questionnaire + status'
+    )
+  end
+
+  it 'stops `rake smart_health_checks:generate` with a non-zero exit when the questionnaire item catalogue raises' do
+    Dir.mktmpdir('shc-failing-generation') do |output_dir|
+      preload = File.join(output_dir, 'raising_catalogue.rb')
+      File.write(preload, <<~RUBY)
+        require 'inferno_suite_generator'
+        require '#{QuestionnaireGeneratorSpec::REPO_ROOT}/lib/smart_health_checks_test_kit/questionnaire_generator/item_catalogue'
+
+        SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue.prepend(Module.new do
+          def items = raise('catalogue failed on purpose')
+        end)
+        InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.prepend(Module.new do
+          def result_folder = '#{output_dir}/generated/'
+          def main_file_path = '#{output_dir}/main.rb'
+        end)
+      RUBY
+      File.write(File.join(output_dir, 'main.rb'), '')
+
+      output, status = Open3.capture2e({ 'RUBYOPT' => "-r#{preload}" }, 'bundle', 'exec', 'rake', 'smart_health_checks:generate',
+                                       chdir: QuestionnaireGeneratorSpec::REPO_ROOT)
+
+      expect(status.exitstatus).not_to eq(0)
+      expect(output).to include('catalogue failed on purpose')
+    end
+  end
+
+  def added_test(group_file, title)
+    added_tests(group_file).find { |test| test.title == title } or raise "No test #{title.inspect} in #{group_file}"
+  end
+
+  # The test id the generated test passes to `repeat_result_of`.
+  def repeated_test_id(test)
+    repeated = nil
+    instance = test.new(scratch: {})
+    instance.define_singleton_method(:repeat_result_of) { |test_id| repeated = test_id }
+    instance.instance_eval(&test.block)
+    repeated
+  end
+
+  {
+    'shc_body_weight_group.rb' => ['Can create Body Weight from Weight > New result',
+                                   'smart_health_checks_v040_shc_body_weight_create_test'],
+    'condition_group.rb' => ['Can update Condition from Recorded problems/diagnoses',
+                             'smart_health_checks_v040_condition_fhirpath_json_patch_test']
+  }.each do |group_file, (title, source_test_id)|
+    it "makes '#{title}' repeat the result of its group's own #{source_test_id}" do
+      test = added_test(group_file, title)
+
+      expect(test).to include(SmartHealthChecksTestKit::RepeatResultTest)
+      expect(group_test_ids(QuestionnaireGeneratorSpec.generated[:without], group_file)).to include(source_test_id)
+      expect(repeated_test_id(test)).to eq(source_test_id.to_sym)
+    end
+  end
+
+  it 'calls perform_show_test from the three Smoking Status tests of items the form shows, and from no other test' do
+    calling = Dir.glob(File.join(QuestionnaireGeneratorSpec.generated[:with], '**', '*.rb'))
+                 .select { |path| File.read(path).include?('perform_show_test') }
+
+    expect(calling.map { |path| File.basename(path) }).to contain_exactly(
+      'shc_smoking_status_form_item_quit_status_test.rb',
+      'shc_smoking_status_form_item_how_many_test.rb',
+      'shc_smoking_status_form_item_how_long_as_a_smoker_test.rb'
+    )
+  end
+
+  context 'when a generated populate test runs on the resources its groups fetched', :runnable do
+    let(:suite_id) { 'smart_health_checks_v040' }
+    let(:recent) { (Date.today - 30).iso8601 }
+    let(:tests_repo) { Inferno::Repositories::Tests.new }
+
+    def run_generated(test, scratch)
+      inserted = tests_repo.find(test.id).nil?
+      tests_repo.insert(test) if inserted
+      run(test, {}, scratch)
+    ensure
+      tests_repo.remove(test) if inserted
+    end
+
+    def observation(code, system: 'http://loinc.org', patient: 'pat-1', status: 'final', **elements)
+      FHIR::Observation.new(status:, code: { coding: [{ system:, code: }] },
+                            subject: { reference: "Patient/#{patient}" }, effectiveDateTime: recent, **elements)
+    end
+
+    def quantity(value, unit)
+      { value:, unit:, system: 'http://unitsofmeasure.org', code: unit }
+    end
+
+    it 'passes Weight > Last result value from a fetched Body Weight in kg' do
+      test = added_test('shc_body_weight_group.rb', 'Can populate value (Quantity) in Weight > Last result value')
+      weight = observation('29463-7', valueQuantity: quantity(70, 'kg'))
+
+      result = run_generated(test, { shc_body_weight_resources: { all: [weight] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'passes CVD risk > Systolic blood pressure from a recent blood pressure, with no sitting blood pressure query bound' do
+      test = added_test('shc_blood_pressure_group.rb',
+                        'Can populate component:SystolicBP.value (Quantity) and effective (dateTime) in CVD risk > Systolic blood pressure')
+      blood_pressure = observation('85354-9', component: [
+                                     { code: { coding: [{ system: 'http://snomed.info/sct', code: '271649006' }] },
+                                       valueQuantity: quantity(120, 'mm[Hg]') }
+                                   ])
+
+      result = run_generated(test, { shc_blood_pressure_resources: { all: [blood_pressure] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    it 'passes the cholesterol ratio from a Total and an HDL Cholesterol of one patient' do
+      test = added_test('shc_pathology_result_group.rb',
+                        'Can use value (Quantity) to calculate Cholesterol > Ratio of total cholesterol to HDL cholesterol')
+      results = [observation('14647-2', valueQuantity: quantity(5.2, 'mmol/L')),
+                 observation('14646-4', valueQuantity: quantity(1.3, 'mmol/L'))]
+
+      result = run_generated(test, { shc_pathology_result_resources: { all: results } })
+
+      expect(result.result).to eq('pass'), result.result_message
+      expect(result.result_message).to include('gives 4')
+    end
+
+    it 'skips the cholesterol ratio, without naming its own group as one to run first, when the group fetched nothing' do
+      test = added_test('shc_pathology_result_group.rb',
+                        'Can use value (Quantity) to calculate Cholesterol > Ratio of total cholesterol to HDL cholesterol')
+
+      result = run_generated(test, {})
+
+      expect(result.result).to eq('skip')
+      expect(result.result_message).to start_with('No Observation resources matching the form')
+      expect(result.result_message).not_to include('Observation Pathology Result group')
+    end
+
+    it 'passes BMI > New result from an adult height with the sample weight of 70 kg' do
+      test = added_test('shc_body_height_group.rb',
+                        'Can use Patient.birthDate (date), value (Quantity) and effective (dateTime) to calculate BMI > New result')
+      height = observation('8302-2', valueQuantity: quantity(170, 'cm'))
+
+      result = run_generated(test, { shc_body_height_resources: { all: [height] },
+                                     patient_resources: { all: [FHIR::Patient.new(id: 'pat-1', birthDate: '1980-01-01')] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+      expect(result.result_message).to include('gives 24.2')
+    end
+
+    it 'passes Diabetes from a fetched problem with a code, checking only element presence' do
+      test = added_test('condition_group.rb', 'Can populate code (CodeableConcept) in Diabetes')
+      problem = FHIR::Condition.new(
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'problem-list-item' }] }],
+        code: { coding: [{ system: 'http://snomed.info/sct', code: '195967001' }] }
+      )
+
+      result = run_generated(test, { condition_resources: { all: [problem] } })
+
+      expect(result.result).to eq('pass'), result.result_message
+    end
+
+    {
+      'in-progress' => 'true',
+      'completed' => 'false'
+    }.each do |status, value|
+      it "passes Health check already in progress? from a latest health check #{status}, where the form gives #{value}" do
+        test = added_test('questionnaire_response_group.rb', 'Can populate status (code) in Health check already in progress?')
+        health_check = FHIR::QuestionnaireResponse.new(questionnaire: 'http://www.health.gov.au/assessments/mbs/715', status:,
+                                                       subject: { reference: 'Patient/pat-1' }, authored: recent)
+
+        result = run_generated(test, { questionnaire_response_resources: { all: [health_check] } })
+
+        expect(result.result).to eq('pass'), result.result_message
+      end
+    end
+
+    context 'with the three Smoking Status items the form shows' do
+      let(:snomed) { 'http://snomed.info/sct' }
+
+      def smoking_status(status: 'final', **elements)
+        observation('1747861000168109', system: 'http://snomed.info/sct', status:, **elements)
+      end
+
+      def smoking_status_coded(code, system: snomed, status: 'final')
+        smoking_status(status:, valueCodeableConcept: { coding: [{ system:, code: }] })
+      end
+
+      def run_show_test(title, resources)
+        test = added_test('shc_smoking_status_group.rb', "Can use value (CodeableConcept) to show #{title}")
+        run_generated(test, { shc_smoking_status_resources: { all: resources } })
+      end
+
+      def expect_unshown_skip(result, count: 1)
+        expect(result.result).to eq('skip'), result.result_message
+        expect(result.result_message).to match(
+          /\ANone of the #{count} matching Observation resources can show this item: the form's condition `%ObsTobaccoSmokingStatusValue\.exists\(.+\)` is not true for any of them\.\z/
+        )
+        expect(result.result_message).not_to include('gives no value')
+      end
+
+      ['Quit status', 'How many?', 'How long as a smoker?'].each do |title|
+        it "skips #{title}, saying the form's condition is not true, when the only Smoking Status has no value" do
+          expect_unshown_skip(run_show_test(title, [smoking_status]))
+        end
+
+        it "skips #{title} when the only Smoking Status is a final SNOMED non-smoker value" do
+          expect_unshown_skip(run_show_test(title, [smoking_status_coded('266919005')]))
+        end
+
+        it "passes #{title} from a final Smoking Status with the SNOMED smoker value 8517006" do
+          result = run_show_test(title, [smoking_status_coded('266919005'), smoking_status_coded('8517006')])
+
+          expect(result.result).to eq('pass'), result.result_message
+        end
+
+        it "skips #{title} when the only Smoking Status with the smoker value 8517006 is entered in error" do
+          expect_unshown_skip(run_show_test(title, [smoking_status_coded('8517006', status: 'entered-in-error')]))
+        end
+
+        it "skips #{title} when the smoker value 8517006 of the only final Smoking Status is not a SNOMED coding" do
+          expect_unshown_skip(run_show_test(title, [smoking_status_coded('8517006', system: 'http://example.org/smoking')]))
+        end
+
+        it "skips #{title} when the value of the only final Smoking Status is text only" do
+          expect_unshown_skip(run_show_test(title, [smoking_status(valueCodeableConcept: { text: 'Smoker' })]))
+        end
+
+        it "skips #{title} saying no resource matches when no fetched Observation fits the form's query" do
+          result = run_show_test(title, [observation('72166-2', valueCodeableConcept: { coding: [{ system: snomed, code: '8517006' }] })])
+
+          expect(result.result).to eq('skip')
+          expect(result.result_message).to eq("No Observation resources matching the form's query " \
+                                              '`Observation?code=1747861000168109&_sort=-date&patient={{%patient.id}}` ' \
+                                              "were found in this group's earlier search results.")
+        end
+      end
+
+      ['How many?', 'How long as a smoker?'].each do |title|
+        it "passes #{title} from a final Smoking Status with the SNOMED ex-smoker value 77176002" do
+          result = run_show_test(title, [smoking_status_coded('77176002')])
+
+          expect(result.result).to eq('pass'), result.result_message
+        end
+      end
+    end
+  end
+end
