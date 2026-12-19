@@ -62,6 +62,38 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
     expect(result.result).to eq('pass'), result.result_message
   end
 
+  it 'says what the expression gives and for which resource' do
+    unfilled = body_weight(id: 'weight-1', effectiveDateTime: recent)
+    filled = body_weight(id: 'weight-2', valueQuantity: kilograms, effectiveDateTime: recent)
+    result = run_with(body_weight_item, [unfilled, filled])
+
+    expect(result.result_message).to eq('`%ObsBodyWeightValue` gives 70 for Observation/weight-2.')
+  end
+
+  it 'shows the whole result when the expression gives an element with children' do
+    item = { expression: '%patient.identifier', source: 'patient', type: 'Patient' }
+    patient = FHIR::Patient.new(id: 'pat-1', identifier: [{ system: 'http://example.org/ids', value: '42' }])
+    result = run_with(item, [patient])
+
+    expect(result.result_message)
+      .to eq('`%patient.identifier` gives `{"system":"http://example.org/ids","value":"42"}` for Patient/pat-1.')
+  end
+
+  it 'says the resource has no id when it has none' do
+    result = run_with(body_weight_item, [body_weight(valueQuantity: kilograms, effectiveDateTime: recent)])
+
+    expect(result.result_message).to eq('`%ObsBodyWeightValue` gives 70 for Observation (no id).')
+  end
+
+  it 'names the resource that makes the condition of a show test true' do
+    item = { expression: "%patient.gender = 'female'", source: 'patient', type: 'Patient' }
+    patients = [FHIR::Patient.new(id: 'pat-1', gender: 'male'), FHIR::Patient.new(id: 'pat-2', gender: 'female')]
+    result = run_with(item, patients, perform: :perform_show_test)
+
+    expect(result.result).to eq('pass'), result.result_message
+    expect(result.result_message).to eq("The form's condition `%patient.gender = 'female'` is true for Patient/pat-2.")
+  end
+
   it 'does not pass when the form filters out the only fetched Body Weight' do
     pounds = { value: 154, unit: 'lb', system: 'http://unitsofmeasure.org', code: '[lb_av]' }
     result = run_with(body_weight_item, [body_weight(valueQuantity: pounds, effectiveDateTime: recent)])
@@ -312,9 +344,13 @@ RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
       end
 
       it 'passes when one problem has both an onsetDateTime and a code' do
-        result = run_presence(diabetes_years_item, [problem(code: asthma), problem(code: asthma, onsetDateTime: '2015-06-01')])
+        result = run_presence(diabetes_years_item,
+                              [problem(code: asthma), problem(id: 'dm-1', code: asthma, onsetDateTime: '2015-06-01')])
 
         expect(result.result).to eq('pass'), result.result_message
+        expect(result.result_message)
+          .to eq('Condition/dm-1 has `onset.ofType(dateTime)`: 2015-06-01, ' \
+                 '`code`: `{"coding":[{"system":"http://snomed.info/sct","code":"195967001"}]}`.')
       end
     end
 

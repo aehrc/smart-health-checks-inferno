@@ -2,7 +2,9 @@
 
 require_relative '../../lib/smart_health_checks_test_kit/outer_groups/form_items_summary'
 
-SmartHealthChecksTestKit::FormItemsSummaryGroup.add_self_to_repository
+# The generated suite registers the group too, once it has been generated with it.
+summary_group = SmartHealthChecksTestKit::FormItemsSummaryGroup
+summary_group.add_self_to_repository unless Inferno::Repositories::TestGroups.new.exists?(summary_group.id)
 
 module FormItemsSummarySpec
   class Suite < Inferno::TestSuite

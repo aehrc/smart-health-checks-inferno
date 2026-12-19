@@ -10,26 +10,33 @@ module SmartHealthChecksTestKit
     # context with its resource `type`. `variables` are the form's FHIRPath variables in scope, outermost first.
     def perform_populate_test(expression:, source:, query: nil, type: nil, variables: [])
       resources = matching_resources(query, type)
-      filled = item_values(resources, expression, source, query, variables).any? { |value| !value.empty? }
-      skip_if !filled, unfilled_message(resources, expression)
+      resources.each do |resource|
+        value = evaluate(expression, { source => bound_data(resource, query) }, variables)
+        pass "`#{expression}` gives #{shown(value)} for #{label(resource)}." unless value.empty?
+      end
+      skip unfilled_message(resources, expression)
     end
 
     # For items the form shows only where their expression is true; `false` hides them, unlike a populate item's `false`.
     # Takes the arguments of `perform_populate_test`.
     def perform_show_test(expression:, source:, query: nil, type: nil, variables: [])
       resources = matching_resources(query, type)
-      shown = item_values(resources, expression, source, query, variables).any? { |value| value == [true] }
-      skip_if !shown, unshown_message(resources, expression)
+      resources.each do |resource|
+        value = evaluate(expression, { source => bound_data(resource, query) }, variables)
+        pass "The form's condition `#{expression}` is true for #{label(resource)}." if value == [true]
+      end
+      skip unshown_message(resources, expression)
     end
 
     # For items whose expression fhirpath-rb cannot evaluate. `elements` are FHIRPath paths from the resource.
     def perform_presence_test(elements:, query: nil, type: nil)
       resources = matching_resources(query, type)
-      filled = resources.any? do |resource|
-        elements.all? { |path| !fhirpath(path, {}, "element #{path}", resource).empty? }
+      resources.each do |resource|
+        found = elements.map { |path| [path, fhirpath(path, {}, "element #{path}", resource)] }
+        pass "#{label(resource)} has #{shown_elements(found)}." if found.none? { |_path, value| value.empty? }
       end
-      skip_if !filled, "None of the #{resources.length} matching #{resources.first['resourceType']} resources " \
-                       "has all of #{elements.map { |path| "`#{path}`" }.join(', ')}."
+      skip "None of the #{resources.length} matching #{resources.first['resourceType']} resources " \
+           "has all of #{elements.map { |path| "`#{path}`" }.join(', ')}."
     end
 
     # Pairs each resource of this group with each resource that an earlier group saved in this run. `own` and `earlier`
@@ -42,7 +49,7 @@ module SmartHealthChecksTestKit
 
       pairs.each do |pair|
         value = evaluate(expression, pair_bindings(pair, [own, earlier]), variables, context)
-        pass "`#{expression}` gives #{value.join(', ')}." unless value.empty?
+        pass "`#{expression}` gives #{shown(value)}." unless value.empty?
       end
       skip unfilled_pairs_message(pairs, expression)
     end
@@ -91,8 +98,18 @@ module SmartHealthChecksTestKit
       sources.zip(pair).to_h { |source, resource| [source[:source], bound_data(resource, source[:query])] }
     end
 
-    def item_values(resources, expression, source, query, variables)
-      resources.lazy.map { |resource| evaluate(expression, { source => bound_data(resource, query) }, variables) }
+    # An element with children is shown whole, as JSON.
+    def shown(value)
+      value.map { |part| part.is_a?(Hash) || part.is_a?(Array) ? "`#{part.to_json}`" : part.to_s }.join(', ')
+    end
+
+    def shown_elements(found)
+      found.map { |path, value| "`#{path}`: #{shown(value)}" }.join(', ')
+    end
+
+    def label(resource)
+      type = resource['resourceType']
+      resource['id'] ? "#{type}/#{resource['id']}" : "#{type} (no id)"
     end
 
     def unfilled_message(resources, expression)
