@@ -155,6 +155,31 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     end
   end
 
+  it 'writes the same group files as the stock group template when the custom generators are off' do
+    Dir.mktmpdir('shc-stock-generation') do |output_dir|
+      preload = File.join(output_dir, 'stock_generation.rb')
+      File.write(preload, <<~RUBY)
+        require 'inferno_suite_generator'
+
+        InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.prepend(Module.new do
+          def result_folder = '#{output_dir}/generated/'
+          def main_file_path = '#{output_dir}/main.rb'
+          def custom_generators = []
+        end)
+      RUBY
+      File.write(File.join(output_dir, 'main.rb'), '')
+
+      output, status = Open3.capture2e({ 'RUBYOPT' => "-r#{preload}" }, 'bundle', 'exec', 'rake', 'smart_health_checks:generate',
+                                       chdir: QuestionnaireGeneratorSpec::REPO_ROOT)
+
+      expect(status.exitstatus).to eq(0), output
+      group_files.each do |group_file|
+        expect(File.read(File.join(QuestionnaireGeneratorSpec.generated[:without], group_file)))
+          .to eq(File.read(File.join(output_dir, 'generated/v0.4.0', group_file))), group_file
+      end
+    end
+  end
+
   def added_test(group_file, title)
     added_tests(group_file).find { |test| test.title == title } or raise "No test #{title.inspect} in #{group_file}"
   end
