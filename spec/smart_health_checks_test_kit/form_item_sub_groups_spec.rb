@@ -62,6 +62,13 @@ RSpec.describe 'The FHIR API and Form items sub-groups of the generated suite' d
     end
   end
 
+  it 'lists all 101 form item tests in the Form Items Summary checklist, numbered inside their Form items sub-group' do
+    checklist = SmartHealthChecksTestKit::FormItemsChecklist.new(suite, repo_create(:test_session, test_suite_id: suite.id).id).to_s
+
+    expect(checklist).to start_with("**0 of 101** form items work with this server's data")
+    expect(checklist).to include('| ⬜ | Name | 1.1.2.01 |')
+  end
+
   it "fails when the generator's group template changes, which the kit's copy in group.rb.erb would not follow" do
     stock = File.join(Gem.loaded_specs['inferno_suite_generator'].full_gem_path, 'lib/inferno_suite_generator/templates/group.rb.erb')
 
