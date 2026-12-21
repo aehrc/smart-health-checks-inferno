@@ -34,6 +34,19 @@ RSpec.describe 'The FHIR API and Form items sub-groups of the generated suite' d
     expect(response_api.tests.map(&:id)).to include(end_with('_latest_completed_health_check_search_test'))
   end
 
+  it 'gives the sub-groups of every group the same id suffixes and descriptions' do
+    mixed_groups.each do |group|
+      api, form_items = group.groups
+      expect(api.id).to end_with('fhir_api')
+      expect(form_items.id).to end_with('form_items')
+      expect(api.description).to eq('Tests that send requests to the server and check the responses.')
+      expect(form_items.description).to eq(
+        'Tests that check whether the data fetched above can fill each health check form item. They send no requests, ' \
+        'except the create and update items, which repeat the result of the test above.'
+      )
+    end
+  end
+
   it "keeps each group's tests, read top to bottom across its sub-groups, in its metadata.yml order" do
     mixed_groups.each do |group|
       listed = group.metadata.tests.map { |test| test[:id].to_s }

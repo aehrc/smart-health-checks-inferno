@@ -15,7 +15,13 @@ module SmartHealthChecksTestKit
 
       def sub_groups
         api_ids, form_item_ids = test_id_list.partition { |id| !form_item?(id) }
-        [{ title: 'FHIR API', test_ids: api_ids }, { title: 'Form items', test_ids: form_item_ids }]
+        [
+          { id: 'fhir_api', title: 'FHIR API', test_ids: api_ids,
+            description: 'Tests that send requests to the server and check the responses.' },
+          { id: 'form_items', title: 'Form items', test_ids: form_item_ids,
+            description: 'Tests that check whether the data fetched above can fill each health check form item. ' \
+                         'They send no requests, except the create and update items, which repeat the result of the test above.' }
+        ]
       end
 
       private

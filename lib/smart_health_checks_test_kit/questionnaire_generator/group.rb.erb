@@ -21,7 +21,9 @@ module <%= suite_module_name %>
       end
 <% sub_groups.each do |sub_group| %>
       group do
-        title '<%= sub_group[:title] %>'<% sub_group[:test_ids].each do |id| %>
+        id :<%= sub_group[:id] %>
+        title '<%= sub_group[:title] %>'
+        description '<%= sub_group[:description] %>'<% sub_group[:test_ids].each do |id| %>
         test from: :<%= id %><% if (text = test_description(id)) %> do
           description [description, %(
 <%= text %>
