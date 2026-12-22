@@ -24,8 +24,7 @@ module SmartHealthChecksTestKit
           { id: 'fhir_api', title: 'FHIR API', test_ids: api_ids, forms: [],
             description: 'Tests that send requests to the server and check the responses.' },
           { id: 'form_items', title: 'Form items', test_ids: forms.any? ? [] : form_item_ids, forms:,
-            description: 'Tests that check whether the data fetched above can fill each health check form item. ' \
-                         'They send no requests, except the create and update items, which repeat the result of the test above.' }
+            description: form_items_description(health_check: QUESTIONNAIRE_IDS == [HEALTH_CHECK_ID]) }
         ]
       end
 
@@ -33,8 +32,14 @@ module SmartHealthChecksTestKit
 
       def form_sub_groups(form_item_ids)
         form_item_ids.group_by { |id| form(id) }.map do |form, test_ids|
-          { id: "form_items_#{form.root['id'].underscore.tr('.', '_')}", title: form.title, test_ids: }
+          { id: "form_items_#{form.root['id'].underscore.tr('.', '_')}", title: form.title, test_ids:,
+            description: form_items_description(health_check: form.root['id'] == HEALTH_CHECK_ID) }
         end
+      end
+
+      def form_items_description(health_check:)
+        "Tests that check whether the data fetched above can fill each #{'health check ' if health_check}form item. " \
+          'They send no requests, except the create and update items, which repeat the result of the test above.'
       end
 
       def form(test_id)

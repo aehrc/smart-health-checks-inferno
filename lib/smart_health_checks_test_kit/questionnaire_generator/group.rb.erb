@@ -31,7 +31,8 @@ module <%= suite_module_name %>
         end<% end %><% end %><% sub_group[:forms].each do |form| %>
         group do
           id :<%= form[:id] %>
-          title <%= form[:title].inspect %><% form[:test_ids].each do |id| %>
+          title <%= form[:title].inspect %>
+          description '<%= form[:description] %>'<% form[:test_ids].each do |id| %>
           test from: :<%= id %><% end %>
         end<% end %>
       end

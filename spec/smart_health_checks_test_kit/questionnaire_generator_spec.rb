@@ -197,6 +197,20 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       end
     end
 
+    it "names the health check only in the description of the health check's own sub-group" do
+      in_health_check, elsewhere = outline['groups'].flat_map { |group| [group, *group['forms']] }
+                                                    .partition { |described| described['id'].end_with?('_islander_health_check') }
+
+      expect(in_health_check.map { |form| form['description'] }.uniq).to eq(
+        ['Tests that check whether the data fetched above can fill each health check form item. They send no requests, ' \
+         'except the create and update items, which repeat the result of the test above.']
+      )
+      expect(elsewhere.map { |described| described['description'] }.uniq).to eq(
+        ['Tests that check whether the data fetched above can fill each form item. They send no requests, ' \
+         'except the create and update items, which repeat the result of the test above.']
+      )
+    end
+
     it 'puts and numbers the health check first when the list does' do
       listed = %w[AboriginalTorresStraitIslanderHealthCheck MadeUpSecondForm]
       outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed))
