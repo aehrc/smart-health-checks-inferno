@@ -117,6 +117,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       **Where it is defined**
       - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
       - Path: Examination > Weight > Last result value
+      - linkId: `obs-weight-lastresult`
     MARKDOWN
   end
 
@@ -146,6 +147,10 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     forms.select { |form| paths_to(link_id, form).any? }
   end
 
+  def form_name(form)
+    "#{form['title']} (`#{form['url']}`)"
+  end
+
   # The items from the outermost down to each item with `link_id`.
   def paths_to(link_id, node)
     node.fetch('item', []).flat_map do |child|
@@ -156,8 +161,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
 
   it 'names the questionnaire that holds the item, by title and canonical URL, in every description' do
     expect(texts).to all(satisfy do |text|
-      names = forms_holding(text.item.link_id).map { |form| "#{form['title']} (`#{form['url']}`)" }
-      names.include?(defined_value(text.description, 'Questionnaire'))
+      forms_holding(text.item.link_id).map { |form| form_name(form) }.include?(defined_value(text.description, 'Questionnaire'))
     end)
   end
 
@@ -180,6 +184,17 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       .to eq('Patient details > Home address > Home address > Street address')
   end
 
+  it 'gives a linkId that leads to the item at the path, in the questionnaire the description names' do
+    link_ids = texts.map { |text| defined_value(text.description, 'linkId')[/\A`(.+)`\z/, 1] }
+
+    expect(link_ids).to eq(texts.map { |text| text.item.link_id })
+    expect(texts.zip(link_ids)).to all(satisfy do |text, link_id|
+      named = forms_holding(link_id).select { |form| defined_value(text.description, 'Questionnaire') == form_name(form) }
+      last_steps = named.flat_map { |form| paths_to(link_id, form) }.map { |path| path.last['text'] }
+      last_steps.any? { |step| defined_value(text.description, 'Path').end_with?(" > #{step}") }
+    end)
+  end
+
   it 'holds the FHIRPath expression of every item the form fills or shows in a code block' do
     reading_texts = texts.select { |text| %i[populate calculate show].include?(text.item.kind) }
 
@@ -197,7 +212,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
     end
 
-    expect(prose_lines.values.max).to be <= 8
+    expect(prose_lines.values.max).to be <= 9
   end
 
   it 'says an older result can pass only where the form reads the latest of a sorted search' do
@@ -251,6 +266,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       **Where it is defined**
       - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
       - Path: Examination > Weight > New result
+      - linkId: `obs-weight-newresult`
     MARKDOWN
     expect(description('allergysummary')).to include(
       "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
