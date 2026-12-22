@@ -123,6 +123,23 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     SmartHealthChecksTestKit::SmartHealthChecksV040.const_get(File.read(path)[/class (\w+) < Inferno::Test/, 1])
   end
 
+  def completed_search_path(suite_dir, name)
+    File.join(suite_dir, "questionnaire_response/questionnaire_response_latest_completed_#{name}_search_test.rb")
+  end
+
+  def completed_search(suite_dir, name)
+    load_test(completed_search_path(suite_dir, name))
+  end
+
+  # The canonical URL the generated search test passes to its run-time module.
+  def searched_questionnaire(search)
+    searched = nil
+    instance = search.new(scratch: {})
+    instance.define_singleton_method(:perform_latest_completed_health_check_search) { |questionnaire:| searched = questionnaire }
+    instance.instance_eval(&search.block)
+    searched
+  end
+
   it "lists each group's questionnaire tests after all of the group's own tests" do
     groups_with_added_tests = group_files.select do |group_file|
       own = group_test_ids(QuestionnaireGeneratorSpec.generated[:without], group_file)
@@ -253,6 +270,39 @@ RSpec.describe 'The SHC questionnaire item test generator' do
         '%2FQuestionnaire%2FMadeUpSecondForm)'
       )
       expect(description).to include('- Questionnaire: Made-up Second Form (`https://example.org/fhir/Questionnaire/made-up-second-form`)')
+    end
+
+    it "ends the QuestionnaireResponse group's FHIR API with one optional completed-response search test per form, in list order" do
+      suite_dir = QuestionnaireGeneratorSpec.generated_with_second_form
+      fhir_api = File.read(File.join(suite_dir, 'questionnaire_response_group.rb'))[/id :fhir_api$.*?^      end$/m]
+      prefix = 'smart_health_checks_v040_questionnaire_response_latest_completed'
+
+      expect(fhir_api.scan(/test from: :(\w+)/).flatten.last(2)).to eq(
+        ["#{prefix}_made_up_second_form_search_test", "#{prefix}_health_check_search_test"]
+      )
+      expect(outline['search_tests']).to eq(["#{prefix}_made_up_second_form_search_test", *baseline['search_tests']])
+      searches = %w[made_up_second_form health_check].map { |name| completed_search(suite_dir, name) }
+      expect(searches).to all(be_optional)
+    end
+
+    it "searches for the second form's responses by its canonical URL, and names that form in the title and description" do
+      search = completed_search(QuestionnaireGeneratorSpec.generated_with_second_form, 'made_up_second_form')
+
+      expect(searched_questionnaire(search)).to eq('https://example.org/fhir/Questionnaire/made-up-second-form')
+      expect(search.title).to eq(
+        'Server returns completed Made-up Second Form responses for QuestionnaireResponse search by patient + questionnaire + status'
+      )
+      expect(search.description).to include('Made-up Second Form', '`questionnaire=https://example.org/fhir/Questionnaire/made-up-second-form`')
+      expect(search.description).not_to match(/health check/i)
+    end
+
+    it "writes the health check's search test as when it is the only listed form" do
+      alone, together = [QuestionnaireGeneratorSpec.generated[:with], QuestionnaireGeneratorSpec.generated_with_second_form]
+                        .map { |suite_dir| File.read(completed_search_path(suite_dir, 'health_check')) }
+
+      expect(together).to eq(alone)
+      expect(searched_questionnaire(completed_search(QuestionnaireGeneratorSpec.generated[:with], 'health_check')))
+        .to eq('http://www.health.gov.au/assessments/mbs/715')
     end
 
     it "writes the health check's test files as when it is the only listed form" do
