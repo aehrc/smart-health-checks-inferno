@@ -123,6 +123,15 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       expect(outline['summary']).to include('| ⬜ | Name | 1.1.2.01 |')
       expect(outline).to eq(baseline)
     end
+
+    it 'names no other questionnaire as the place where an item is defined' do
+      paths = Dir.glob(File.join(QuestionnaireGeneratorSpec.generated[:with], '*', '*_form_item_*_test.rb'))
+      questionnaires = paths.flat_map { |path| File.read(path).scan(/^- Questionnaire: .+$/) }
+
+      expect(questionnaires.tally).to eq(
+        '- Questionnaire: Aboriginal and Torres Strait Islander Health Check \\(`http://www.health.gov.au/assessments/mbs/715`\\)' => 101
+      )
+    end
   end
 
   it 'adds 4 populate tests and 1 create test to the Body Weight group' do

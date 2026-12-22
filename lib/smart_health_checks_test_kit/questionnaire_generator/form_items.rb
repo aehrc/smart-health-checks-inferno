@@ -14,10 +14,6 @@ module SmartHealthChecksTestKit
         @text_counts = @items.values.filter_map { |node, _ancestors| node['text'] }.tally
       end
 
-      def size
-        @items.size
-      end
-
       def group?(link_id)
         node(link_id)['type'] == 'group'
       end

@@ -8,7 +8,8 @@ require_relative 'questionnaire_ids'
 
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
-    # The questionnaire items the SHC suite gets a test for, built at generation time from the IG's questionnaires.
+    # The questionnaire items the SHC suite gets a test for, built at generation time from the IG's questionnaires
+    # that QUESTIONNAIRE_IDS lists.
     class ItemCatalogue
       # What an item reads from, or writes to, in one group. `source` names the form's query variable, launch context
       # or extraction template; `query` is the x-fhir-query text of a query variable.
@@ -36,14 +37,13 @@ module SmartHealthChecksTestKit
       def initialize(ig_resources:, groups:)
         @groups = groups
         @sources = InfernoSuiteGenerator::QuestionnaireUsage.sources(ig_resources:, groups:)
+                                                            .select { |source| QUESTIONNAIRE_IDS.include?(source.form.root['id']) }
         @sources += lab_sources(ig_resources)
         @forms = {}
       end
 
       def items
-        tested_uses.group_by { |_source, use| use.link_id }.map do |link_id, pairs|
-          item(link_id, in_assembled_form(pairs))
-        end
+        tested_uses.group_by { |source, use| [source.form, use.link_id] }.map { |(_form, link_id), pairs| item(link_id, pairs) }
       end
 
       private
@@ -63,12 +63,6 @@ module SmartHealthChecksTestKit
       # A group's population context and visibility only serve the items inside it, which get their own entries.
       def container_use?(source, use)
         use.extension != TEMPLATE && form_items(source.form).group?(use.link_id)
-      end
-
-      # The section forms and the root are assembled into one form, which holds all their items.
-      def in_assembled_form(pairs)
-        form = pairs.map { |source, _use| source.form }.max_by { |candidate| form_items(candidate).size }
-        pairs.select { |source, _use| source.form.equal?(form) }
       end
 
       def item(link_id, pairs)

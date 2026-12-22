@@ -22,7 +22,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     items.find { |candidate| candidate.link_id == link_id }
   end
 
-  it 'gives one entry per linkId, although the items appear in the assembled form, its root and a section form' do
+  it 'gives one entry per linkId, although the IG holds the items in unlisted section forms too' do
     expect(items).not_to be_empty
     expect(items.map(&:link_id)).to eq(items.map(&:link_id).uniq)
     expect(item('2fee2d51-7828-4178-b8c1-35edd32ba338')).to have_attributes(text: 'Street address')
@@ -82,18 +82,51 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
   end
 
   def pathology_group
-    double(title: 'Observation Pathology Result', profile_url: SmartHealthChecksTestKit::QuestionnaireGenerator::LabMatcher::PATHOLOGY_RESULT_PROFILE)
+    double(title: 'Observation Pathology Result', resource: 'Observation', profile_url: SmartHealthChecksTestKit::QuestionnaireGenerator::LabMatcher::PATHOLOGY_RESULT_PROFILE)
   end
 
-  def one_item_form(type)
+  def one_item_form(type, id: 'AboriginalTorresStraitIslanderHealthCheck', more_items: [])
     InfernoSuiteGenerator::QuestionnaireUsage::Form.new(
-      'resourceType' => 'Questionnaire', 'item' => [{ 'linkId' => 'the-item', 'text' => 'The item', 'type' => type }]
+      'resourceType' => 'Questionnaire', 'id' => id,
+      'item' => [{ 'linkId' => 'the-item', 'text' => 'The item', 'type' => type }, *more_items]
     )
   end
 
   def stub_sources(sources)
     allow(InfernoSuiteGenerator::QuestionnaireUsage).to receive(:sources).and_return(sources)
     allow(InfernoSuiteGenerator::QuestionnaireUsage::Query).to receive(:in).and_return([])
+  end
+
+  # Builds a catalogue over `forms`, which each read a Condition for their item.
+  def catalogue_of_forms(forms)
+    groups = suite_groups(%w[Condition])
+    stub_sources(forms.map { |form| one_use_source(form, groups, 'initialExpression') })
+    described_class.new(ig_resources: nil, groups: groups + [pathology_group])
+  end
+
+  it 'takes a shared item from the listed form, although an unlisted form holds more items' do
+    listed = one_item_form('string')
+    unlisted = one_item_form('string', id: 'Unlisted', more_items: [{ 'linkId' => 'another-item', 'type' => 'string' }])
+
+    expect(catalogue_of_forms([unlisted, listed]).items.map(&:form)).to eq([listed])
+  end
+
+  it 'gives no entry to an item only an unlisted form holds, whether its query links to a group or is a laboratory one' do
+    stub_sources([one_use_source(one_item_form('string', id: 'Unlisted'), suite_groups(%w[Condition]), 'initialExpression')])
+    allow(InfernoSuiteGenerator::QuestionnaireUsage::Query).to receive(:in) do |form, _matcher, _ig_resources|
+      [one_use_source(form, [pathology_group], 'initialExpression')]
+    end
+
+    expect(described_class.new(ig_resources: nil, groups: [pathology_group]).items).to be_empty
+  end
+
+  it 'gives an item two listed forms share one entry per form' do
+    stub_const('SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS', %w[FirstForm SecondForm])
+    forms = %w[FirstForm SecondForm].map { |id| one_item_form('string', id:) }
+
+    expect(catalogue_of_forms(forms).items).to contain_exactly(
+      have_attributes(form: forms.first, link_id: 'the-item'), have_attributes(form: forms.last, link_id: 'the-item')
+    )
   end
 
   it 'stops generation when an item needs more than two kinds of resource' do
