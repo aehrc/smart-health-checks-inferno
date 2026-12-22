@@ -18,6 +18,52 @@ Smart Health Checks Inferno is designed to validate FHIR servers that implement 
 
 The test suite validates resource conformance, search capabilities, and reference resolution according to the implementation guide specifications.
 
+## Questionnaire item tests
+
+The v0.4.0 suite also checks whether your server's data can fill the items of the MBS 715 health check form (`http://www.health.gov.au/assessments/mbs/715`). There are 101 of these tests, one per form item, each named after the FHIR element and the form item, for example `Can populate value (Quantity) in Weight > Last result value`.
+
+Each test sits under the group of the resource it reads. A group with form item tests has two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. Only the parent group has a run button, and it runs both sub-groups.
+
+| Title starts with | Passes when | Skips when |
+|---|---|---|
+| `Can populate`, `Can use ... to calculate` | The form's FHIRPath expression gives a value for at least one resource, or pair of resources, that the suite already fetched and the form's own query would return. | No fetched resource matches the form's query, or none gives a value. |
+| `Can use ... to show` | The form's condition for showing the item is true for a matching resource. | No fetched resource matches the form's query, or the condition is true for none of them. |
+| `Can create`, `Can update` | The create or FHIRPath Patch test in the `FHIR API` sub-group passed. | That test skipped or did not run. |
+
+A `Can create` or `Can update` test fails when the create or FHIRPath Patch test it repeats failed or errored. The other form item tests never fail. They also skip when the FHIRPath library cannot evaluate the form's expression, and the message says so.
+
+The message of a passing test shows what the server's data gave:
+
+- A `Can populate` or `Can use ... to calculate` test gives the expression, its result and the resource it came from, such as `Observation/weight-1`. The four tests that combine two resources give the expression and the result only.
+- A `Can use ... to show` test gives the condition and the resource it is true for.
+- A `Can create` or `Can update` test names the test it repeats.
+
+What to expect when you run them:
+
+- The form item tests send no requests. The `FHIR API` sub-group of Questionnaire Response Tests ends with one extra, optional search by patient + questionnaire + status, which the form uses to find the last completed health check.
+- The form accepts only recent results for some items, so older data skips their tests: 12 months for CVD risk > Weight, HbA1c and eGFR, 18 months for uACR, 2 years for CVD risk > Systolic blood pressure, and 5 years for the three cholesterol items.
+- The Pathology Result group searches only for the LOINC codes in its `clinical-code` setting in `config.basic.json`, `32309-7` (cholesterol ratio) and `14647-2` (Total Cholesterol). The HDL Cholesterol, cholesterol ratio, HbA1c, uACR and eGFR tests read results with other codes, so they skip even when your server has the data.
+- `BMI > New result` and `CVD risk > Height` need the Patient group's results, and count only a height measured after the patient turned 18. `BMI > Last result value` needs the Body Height group's results. Run the whole suite to check these three: if the earlier group did not run in the same test run, the test skips and names it.
+- History of atrial fibrillation, Diabetes, Years since diabetes diagnosis and Sex assigned at birth check only that the elements are present. Their descriptions say so, and a pass names the elements found instead of an expression.
+- Four tests are optional because the Patient profile does not mark their elements Must Support: Home address > No fixed address and the three Medicare number items.
+
+### Form Items Summary
+
+The Form Items Summary group shows one checklist of all 101 form items, by form section, with the number of each item's test. It reads the latest results in your session and sends no requests, so run the other groups first, and run it again to refresh the checklist. It skips when no form item test has run in the session.
+
+| Mark | Meaning |
+|---|---|
+| ✅ | The item's test passed. |
+| ⏭️ | The test skipped, usually because the server has no data for the item. |
+| ❌ | The test failed or errored. |
+| ⬜ | The test has no result in this session, for example because its group has not run. |
+
+The group itself passes once any form item test has run, so a pass here does not mean that every item works.
+
+### Changing the form item tests
+
+The tests are generated. To change them, edit `lib/smart_health_checks_test_kit/questionnaire_generator/` and run `bundle exec rake smart_health_checks:generate`. The file `test_names.yml` there lists the agreed title and group of each item, and generation stops with an error when a listed item gets another title or group.
+
 ## Hosted instance
 
 A hosted instance of this test kit runs at **<https://inferno.smartforms.io>**, alongside the GP CCMP kit, served by the platform in [aehrc/smart-forms-inferno-platform](https://github.com/aehrc/smart-forms-inferno-platform). Test results there persist across deploys and restarts. The older `shc-inferno-test.smartforms.io` address still resolves to the same instance, so existing vendor links keep working.
@@ -196,6 +242,8 @@ At runtime, the terminology server URL is also configurable via the `TX_SERVER_U
 - `lib/smart_health_checks_test_kit/`: Main test kit code
   - `generated/`: Generated test files based on the implementation guide
   - `igs/`: Implementation Guide packages and related files used by the validator
+  - `questionnaire_generator/`: Generator of the questionnaire item tests, run during generation
+  - `populate_test.rb`, `questionnaire_tests/`: Run-time code the generated questionnaire item tests call
 - `bin/build-ig`: Builds an IG package from a GitHub commit
 - `ig_sources/`: Sources and builds for bin/build-ig
 
