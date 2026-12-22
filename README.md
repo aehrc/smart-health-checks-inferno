@@ -22,7 +22,7 @@ The test suite validates resource conformance, search capabilities, and referenc
 
 The v0.4.0 suite also checks whether your server's data can fill or show items of the MBS 715 health check form (`http://www.health.gov.au/assessments/mbs/715`), and whether the server can create or update the kinds of resource the form writes back. There are 101 of these tests, one for each form item listed in `lib/smart_health_checks_test_kit/questionnaire_generator/test_names.yml`; the form's other items have no test. A test's title names the form item and the FHIR elements behind it, for example `Can populate value (Quantity) in Weight > Last result value`. The `Can create` and `Can update` titles name a resource instead of elements, for example `Can create Body Weight from Weight > New result`.
 
-Each test sits under the group of the resource it reads, creates or updates. A group with form item tests has two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. Only the parent group has a run button, and it runs both sub-groups.
+Each test sits under the group of the resource it reads, creates or updates. A group with form item tests has two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. Only the parent group has a run button, and it runs both sub-groups. The suite covers one form; `Form items` is split further when it covers several, see [Add a form](#add-a-form).
 
 | Title starts with | Passes when | Skips when |
 |---|---|---|
@@ -40,7 +40,7 @@ The message of a passing test shows what the server's data gave:
 
 What to expect when you run them:
 
-- The form item tests send no requests. The `FHIR API` sub-group of Questionnaire Response Tests ends with one extra, optional search by patient + questionnaire + status, which the form uses to find the last completed health check.
+- The form item tests send no requests. The `FHIR API` sub-group of Questionnaire Response Tests ends with one optional search by patient + questionnaire + status for each listed form, with that form's canonical URL as `questionnaire`. The health check form uses this search to find the last completed health check.
 - The form accepts only recent results for some items, so older data skips their tests: 12 months for CVD risk > Weight, HbA1c and eGFR, 18 months for uACR, 2 years for CVD risk > Systolic blood pressure, and 5 years for the three cholesterol items.
 - The Pathology Result group searches only for the LOINC codes in its `clinical-code` setting in `config.basic.json`, `32309-7` (cholesterol ratio) and `14647-2` (Total Cholesterol). No form item test reads a `32309-7` result. The HDL Cholesterol, HbA1c, uACR and eGFR tests read results with other codes, and the cholesterol ratio test needs an HDL Cholesterol result as well as a Total Cholesterol one, so these five tests skip even when your server has the data.
 - `BMI > New result` and `CVD risk > Height` need the Patient group's results, and count only a height measured after the patient turned 18. `BMI > Last result value` needs the Body Height group's results. Run the whole suite to check these three: if the earlier group did not run in the same test run, the test skips and names it.
@@ -63,6 +63,31 @@ The group itself passes once any form item test has run, so a pass here does not
 ### Changing the form item tests
 
 The tests are generated. To change them, edit `lib/smart_health_checks_test_kit/questionnaire_generator/` and run `bundle exec rake smart_health_checks:generate`. The file `test_names.yml` there lists the agreed title and group of each tested item, and generation stops with an error when a listed item gets another title or group.
+
+### Add a form
+
+The suite has form item tests only for the Questionnaires whose resource IDs are in `QUESTIONNAIRE_IDS`, in `lib/smart_health_checks_test_kit/questionnaire_generator/questionnaire_ids.rb`. The list holds one form, `AboriginalTorresStraitIslanderHealthCheck`. Other Questionnaires in the IG package get no tests.
+
+A form you add must be in the IG package, already assembled, and have a canonical URL that no other listed form has.
+
+1. Add the form's resource ID to `QUESTIONNAIRE_IDS`. The order of the list is the order of the forms in the suite. Keep the health check in the list, because generation stops without it.
+2. Commit or stash your work under `lib/smart_health_checks_test_kit/generated/`. The next step rewrites that folder, and leaves it partly rewritten if it stops with an error.
+3. Run `bundle exec rake smart_health_checks:generate`. The Form Items Summary reads the list when it runs, so a list edited without this step does not match the suite.
+4. Update the specs that expect the health check to be the only listed form, such as `spec/smart_health_checks_test_kit/questionnaire_item_catalogue_spec.rb`.
+
+Generation stops with an error that names the form when its ID is repeated or not in the package, when it must be assembled first, when it shares a canonical URL with another listed form, or when none of its items gives a test. It also stops, and names the item, when an item cannot be turned into a test. To discard a partly rewritten suite, run `git restore lib/smart_health_checks_test_kit/generated` and delete the untracked files that `git status` shows there.
+
+With two or more forms listed, the suite changes like this:
+
+- Every `Form items` group holds one sub-group per form that has a test there, and no tests beside them. A sub-group has the form's title and the id `form_items_<form id>`, with the form ID in snake case.
+- Each form has its own tests, even for an item that another form shares. A test's title comes from its own form's item text and does not name the form. The ids of an added form's tests end with `_form_item_<form id>_<label>_test`, and their file names hold the form ID too.
+- The Form Items Summary shows the legend once, then one part per form, with the form's title as a heading, its own totals line and its own section tables. There is no combined total.
+- **The numbers and full ids of the health check tests change**, because the tests move one level down. With the health check first in the list, `1.1.2.01` becomes `1.1.2.1.01`, and the full id gains the sub-group's segment. Earlier results in a session no longer attach to these tests, and saved references by number or full id go stale. The tests keep their own ids, titles and file names.
+
+Two limits apply to an added form:
+
+- The hand-kept titles in `test_names.yml` and the overrides in `item_overrides.rb` apply to the health check only. An added form's titles are derived from the form, and its tests have no overrides, so an item whose expression `fhirpath-rb` cannot evaluate skips.
+- The linkId link in a test's description opens `https://smartforms.csiro.au/api/fhir/Questionnaire/<form ID>` in FHIRPath Lab. This assumes that the form is hosted there under the same ID. Generation does not check it, so open one link to confirm.
 
 ## Hosted instance
 
