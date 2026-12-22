@@ -116,6 +116,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
 
       **Where it is defined**
       - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
+      - Path: Examination > Weight > Last result value
     MARKDOWN
   end
 
@@ -160,6 +161,25 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     end)
   end
 
+  it 'gives the path to the item by the texts of its groups, without the groups that hold an instruction' do
+    instruction = 'The tabled observations will display the most recent results available from the patient record. ' \
+                  'New observations may be added.'
+    under_instruction, others = texts.partition { |text| text.item.ancestors.include?(instruction) }
+
+    expect(under_instruction.size).to eq(23)
+    expect(others.size).to eq(78)
+    expect(texts).to all(satisfy do |text|
+      paths = forms_holding(text.item.link_id).flat_map { |form| paths_to(text.item.link_id, form) }
+      written = paths.map { |path| (path.filter_map { |node| node['text'] } - [instruction]).join(' > ') }
+      written.include?(defined_value(text.description, 'Path'))
+    end)
+  end
+
+  it 'keeps a repeated group text in the path' do
+    expect(defined_value(description('2fee2d51-7828-4178-b8c1-35edd32ba338'), 'Path'))
+      .to eq('Patient details > Home address > Home address > Street address')
+  end
+
   it 'holds the FHIRPath expression of every item the form fills or shows in a code block' do
     reading_texts = texts.select { |text| %i[populate calculate show].include?(text.item.kind) }
 
@@ -177,7 +197,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
     end
 
-    expect(prose_lines.values.max).to be <= 7
+    expect(prose_lines.values.max).to be <= 8
   end
 
   it 'says an older result can pass only where the form reads the latest of a sorted search' do
@@ -230,6 +250,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
 
       **Where it is defined**
       - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
+      - Path: Examination > Weight > New result
     MARKDOWN
     expect(description('allergysummary')).to include(
       "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
