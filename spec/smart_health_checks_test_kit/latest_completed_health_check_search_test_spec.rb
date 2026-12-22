@@ -25,7 +25,7 @@ module LatestCompletedHealthCheckSearchSpec
           scratch[:questionnaire_response_resources] ||= {}
         end
 
-        run { perform_latest_completed_health_check_search }
+        run { perform_latest_completed_health_check_search(questionnaire: 'http://www.health.gov.au/assessments/mbs/715') }
       end
 
       test(id: :stub_populate_test) do
@@ -35,6 +35,17 @@ module LatestCompletedHealthCheckSearchSpec
           saved = scratch.dig(:questionnaire_response_resources, :all) || []
           output saved_ids: saved.map(&:id).sort.join(',')
         end
+      end
+    end
+
+    group do
+      id :other_form
+      input :patient_ids
+
+      test(id: :latest_completed_search) do
+        include SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest
+
+        run { perform_latest_completed_health_check_search(questionnaire: 'https://example.org/fhir/Questionnaire/other-form') }
       end
     end
   end
@@ -83,6 +94,28 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     expect(a_request(:any, /.*/)).to have_been_made.once
   end
 
+  context 'with a form other than the health check' do
+    let(:group) { Inferno::Repositories::TestGroups.new.find('latest_completed_health_check_search_spec_suite-other_form') }
+
+    it "searches by that form's canonical URL, and does not call it a health check when nothing is returned" do
+      stub_request(:get, %r{\A#{url}/QuestionnaireResponse}).to_return(status: 200, body: bundle_of.to_json)
+
+      run_group('patient-a')
+
+      expect(
+        a_request(:get, "#{url}/QuestionnaireResponse").with(
+          query: { 'patient' => 'patient-a', 'questionnaire' => 'https://example.org/fhir/Questionnaire/other-form', 'status' => 'completed' }
+        )
+      ).to have_been_made.once
+      expect(a_request(:any, /.*/)).to have_been_made.once
+      expect(result_of(search_test)).to have_attributes(
+        result: 'skip',
+        result_message: 'No completed QuestionnaireResponse resources for https://example.org/fhir/Questionnaire/other-form ' \
+                        'were returned for patients patient-a.'
+      )
+    end
+  end
+
   it 'is optional, because the CapabilityStatement does not list this combination of parameters' do
     expect(search_test).to be_optional
   end
@@ -103,7 +136,7 @@ RSpec.describe SmartHealthChecksTestKit::LatestCompletedHealthCheckSearchTest do
     run_group('patient-a, patient-b')
 
     expect(result_of(search_test)).to have_attributes(
-      result: 'skip', result_message: a_string_including('No completed health check QuestionnaireResponse')
+      result: 'skip', result_message: a_string_including('No completed QuestionnaireResponse resources for http://www.health.gov.au/assessments/mbs/715')
     )
   end
 
