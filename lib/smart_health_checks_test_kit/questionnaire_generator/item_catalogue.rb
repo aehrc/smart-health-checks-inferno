@@ -4,6 +4,7 @@ require 'inferno_suite_generator'
 require_relative '../form_query'
 require_relative 'form_items'
 require_relative 'lab_matcher'
+require_relative 'questionnaire_ids'
 
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
