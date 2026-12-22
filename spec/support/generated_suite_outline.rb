@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Prints, as YAML, the form item tests, sub-groups and empty Form Items Summary of the generated suite in the folder
+# Prints, as YAML, the form item tests, sub-groups, per-form sub-groups and empty Form Items Summary of the generated suite in the folder
 # ARGV[0]. Runs in its own process, because the committed suite has the same id.
 
 require 'yaml'
@@ -23,10 +23,15 @@ suite.assign_short_ids
 split_groups = suite.groups.flat_map(&:groups).select { |group| group.groups.any? }
 
 groups = split_groups.map do |group|
-  form_items = group.groups.last.tests.map do |test|
+  form_items_group = group.groups.last
+  form_items = form_items_group.all_descendants.select { |runnable| runnable < Inferno::Entities::Test }.map do |test|
     { 'id' => own_id.call(test), 'title' => test.title, 'file_name' => file_names[own_id.call(test)] }
   end
-  { 'id' => own_id.call(group), 'sub_groups' => group.groups.map(&own_id), 'form_items' => form_items }
+  forms = form_items_group.groups.map do |form|
+    { 'id' => own_id.call(form), 'title' => form.title, 'description' => form.description, 'tests' => form.tests.map(&own_id) }
+  end
+  { 'id' => own_id.call(group), 'sub_groups' => group.groups.map(&own_id), 'form_items' => form_items,
+    'description' => (form_items_group.description if forms.any?), 'forms' => forms.presence }.compact
 end
 
 puts YAML.dump(

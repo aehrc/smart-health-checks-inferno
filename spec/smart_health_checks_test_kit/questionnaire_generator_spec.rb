@@ -62,10 +62,10 @@ module QuestionnaireGeneratorSpec
     }
   end
 
-  # Lists the second form first, as the health check's tests must not depend on its place in the list.
-  def self.generated_with_second_form
-    @generated_with_second_form ||= generate_suite(generated_folder_of_linked_kit,
-                                                   questionnaire_ids: %w[MadeUpSecondForm AboriginalTorresStraitIslanderHealthCheck])
+  # Lists the second form first by default, as the health check's tests must not depend on its place in the list.
+  def self.generated_with_second_form(questionnaire_ids = %w[MadeUpSecondForm AboriginalTorresStraitIslanderHealthCheck])
+    @generated_with_second_form ||= {}
+    @generated_with_second_form[questionnaire_ids] ||= generate_suite(generated_folder_of_linked_kit, questionnaire_ids:)
   end
 
   # The generated suite file requires the kit's own files by their place relative to the generated folder.
@@ -173,6 +173,39 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       health_check_tests = form_item_tests.reject { |test| test['id'].include?('made_up_second_form') }
 
       expect(health_check_tests).to eq(baseline['groups'].flat_map { |group| group['form_items'] })
+    end
+
+    it 'puts the form item tests of every group in one sub-group per form that has a test there, in list order' do
+      health_check = ['form_items_aboriginal_torres_strait_islander_health_check',
+                      'Aboriginal and Torres Strait Islander Health Check']
+      forms = outline['groups'].to_h { |group| [group['id'], group['forms'].to_a.map { |form| form.values_at('id', 'title') }] }
+
+      expect(forms.size).to eq(15)
+      expect(forms.delete('smart_health_checks_v040_patient')).to eq([['form_items_made_up_second_form', 'Made-up Second Form'], health_check])
+      expect(forms.values).to all(eq([health_check]))
+    end
+
+    it "holds each form item test in its own form's sub-group, and none beside the sub-groups" do
+      outline['groups'].each do |group|
+        ids = group['form_items'].map { |test| test['id'] }
+        second_form_ids, health_check_ids = ids.partition { |id| id.include?('made_up_second_form') }
+
+        expect(group['forms'].to_h { |form| [form['id'], form['tests']] }).to eq(
+          { 'form_items_made_up_second_form' => second_form_ids,
+            'form_items_aboriginal_torres_strait_islander_health_check' => health_check_ids }.reject { |_id, tests| tests.empty? }
+        ), group['id']
+      end
+    end
+
+    it 'puts and numbers the health check first when the list does' do
+      listed = %w[AboriginalTorresStraitIslanderHealthCheck MadeUpSecondForm]
+      outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed))
+      patient = outline['groups'].find { |group| group['id'] == 'smart_health_checks_v040_patient' }
+
+      expect(patient['forms'].map { |form| form['id'] }).to eq(
+        %w[form_items_aboriginal_torres_strait_islander_health_check form_items_made_up_second_form]
+      )
+      expect(outline['summary']).to include('| ⬜ | Name | 1.1.2.1.01 |', '| ⬜ | Has no permanent home | 1.1.2.2.01 |')
     end
 
     it 'makes the shared item optional for the health check only' do

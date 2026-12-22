@@ -61,14 +61,16 @@ module SmartHealthChecksTestKit
 
       def in_list_order(texts)
         listed = YAML.load_file(ItemTexts::NAMES_FILE).values.flat_map(&:keys)
-        texts.each_with_index.sort_by { |text, index| [listed.index(text.item.override_id) || listed.size, index] }.map(&:first)
+        texts.each_with_index.sort_by do |text, index|
+          [QUESTIONNAIRE_IDS.index(text.item.form.root['id']), listed.index(text.item.override_id) || listed.size, index]
+        end.map(&:first)
       end
 
       def add_item_test(text)
         item = text.item
         content = TestFile::Content.new(name: test_name(text), title: text.title, description: text.description,
                                         call: ItemCall.new(item).call, optional: ItemOverrides::OPTIONAL.include?(item.override_id))
-        add_test(item.group, content)
+        add_test(item.group, content, kind: GroupTemplate::FORM_ITEM, form: item.form)
       end
 
       def test_name(text)
@@ -76,12 +78,12 @@ module SmartHealthChecksTestKit
         ['Form item', form_id, text.label].compact.join(' ')
       end
 
-      def add_test(group, content)
+      def add_test(group, content, **recorded)
         file = TestFile.new(group:, ig_metadata: @ig_metadata, base_output_dir: @base_output_dir, content:)
         raise "Questionnaire tests #{file.id} in #{group.title} share an id" if group.tests.to_a.any? { |own| own[:id] == file.id }
 
         file.write(@template)
-        group.add_test(id: file.id, file_name: file.file_name)
+        group.add_test(id: file.id, file_name: file.file_name, **recorded)
       end
     end
   end

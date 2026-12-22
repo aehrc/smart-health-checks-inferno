@@ -28,7 +28,12 @@ module <%= suite_module_name %>
           description [description, %(
 <%= text %>
           )].compact.map(&:strip).join("\n\n")
-        end<% end %><% end %>
+        end<% end %><% end %><% sub_group[:forms].each do |form| %>
+        group do
+          id :<%= form[:id] %>
+          title <%= form[:title].inspect %><% form[:test_ids].each do |id| %>
+          test from: :<%= id %><% end %>
+        end<% end %>
       end
 <% end %>    end
   end
