@@ -5,6 +5,7 @@ require 'fileutils'
 require 'open3'
 require 'stringio'
 require 'tmpdir'
+require 'yaml'
 require_relative '../../lib/smart_health_checks_test_kit/populate_test'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/latest_completed_health_check_search_test'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/repeat_result_test'
@@ -44,13 +45,30 @@ module QuestionnaireGeneratorSpec
   def self.generated
     # The generated tests reach the kit's run-time modules by relative path, which /tmp's symlink would break.
     @generated ||= {
-      with: generate_suite(File.realpath(Dir.mktmpdir('shc-with-generator'))),
+      with: generate_suite(generated_folder_of_linked_kit),
       without: generate_suite(File.realpath(Dir.mktmpdir('shc-without-generator')), custom: false)
     }
   end
 
+  # The generated suite file requires the kit's own files by their place relative to the generated folder.
+  def self.generated_folder_of_linked_kit
+    @linked_kit = File.realpath(Dir.mktmpdir('shc-with-generator'))
+    kit_files = Dir.glob(File.join(REPO_ROOT, 'lib/smart_health_checks_test_kit/*'))
+    FileUtils.ln_s(kit_files.reject { |path| File.basename(path) == 'generated' }, @linked_kit)
+    File.join(@linked_kit, 'generated').tap { |folder| Dir.mkdir(folder) }
+  end
+
+  # The sub-groups, form item tests, search test and empty Form Items Summary of a generated suite.
+  def self.outline(suite_dir)
+    output, errors, status = Open3.capture3({ 'APP_ENV' => 'test' }, 'bundle', 'exec', 'ruby',
+                                            'spec/support/generated_suite_outline.rb', suite_dir, chdir: REPO_ROOT)
+    raise errors unless status.success?
+
+    YAML.safe_load(output)
+  end
+
   def self.remove_generated
-    @generated&.each_value { |suite_dir| FileUtils.rm_rf(File.dirname(suite_dir)) }
+    FileUtils.rm_rf([@linked_kit, @generated && File.dirname(@generated[:without])].compact)
     @generated = nil
   end
 end
@@ -94,6 +112,17 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     end
 
     expect(groups_with_added_tests).to include('patient_group.rb', 'shc_body_weight_group.rb', 'questionnaire_response_group.rb')
+  end
+
+  context 'with only the health check listed' do
+    let(:baseline) { YAML.load_file(File.join(QuestionnaireGeneratorSpec::REPO_ROOT, 'spec/fixtures/form_item_tests_baseline.yml')) }
+    let(:outline) { QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated[:with]) }
+
+    it 'keeps the ids, titles and file names of the 101 form item tests, the sub-groups, the search test and the summary text' do
+      expect(outline['groups'].sum { |group| group['form_items'].size }).to eq(101)
+      expect(outline['summary']).to include('| ⬜ | Name | 1.1.2.01 |')
+      expect(outline).to eq(baseline)
+    end
   end
 
   it 'adds 4 populate tests and 1 create test to the Body Weight group' do

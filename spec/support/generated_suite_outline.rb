@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+# Prints, as YAML, the form item tests, sub-groups and empty Form Items Summary of the generated suite in the folder
+# ARGV[0]. Runs in its own process, because the committed suite has the same id.
+
+require 'yaml'
+require 'inferno/config/application'
+require 'inferno/utils/migration'
+Inferno::Utils::Migration.new.run
+require 'inferno'
+
+suite_dir = ARGV.fetch(0)
+# Inferno registers runnables this way too, but only for the suites in the kit's lib folder.
+registration = TracePoint.new(:end) do |trace|
+  trace.self.add_self_to_repository if trace.self < Inferno::Entities::Test || trace.self < Inferno::Entities::TestGroup
+end
+registration.enable { require File.join(suite_dir, 'smart_health_checks_test_suite.rb') }
+
+own_id = ->(runnable) { runnable.id.to_s.split('-').last }
+file_names = Dir.glob(File.join(suite_dir, '*', '*_test.rb')).to_h { |path| [File.read(path)[/^\s*id :(\w+)/, 1], File.basename(path)] }
+suite = SmartHealthChecksTestKit::SmartHealthChecksV040::SmartHealthChecksTestSuite
+suite.assign_short_ids
+split_groups = suite.groups.flat_map(&:groups).select { |group| group.groups.any? }
+
+groups = split_groups.map do |group|
+  form_items = group.groups.last.tests.map do |test|
+    { 'id' => own_id.call(test), 'title' => test.title, 'file_name' => file_names[own_id.call(test)] }
+  end
+  { 'id' => own_id.call(group), 'sub_groups' => group.groups.map(&own_id), 'form_items' => form_items }
+end
+
+puts YAML.dump(
+  'search_tests' => suite.all_descendants.map(&own_id).grep(/latest_completed/),
+  'groups' => groups,
+  'summary' => SmartHealthChecksTestKit::FormItemsChecklist.new(suite, 'no-session').to_s
+)
