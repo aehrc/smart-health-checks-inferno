@@ -4,7 +4,7 @@
 
 ### Added
 
-- Questionnaire item tests in the v0.4.0 suite: 101 tests, one per item of the MBS 715 health check form, that check whether the server's data can fill the item. Each test sits in the `Form items` sub-group of the group of the resource it reads, and is named after the FHIR element and the form item, for example `Can populate value (Quantity) in Weight > Last result value`. Six laboratory result items are tested in the Pathology Result group. See "Questionnaire item tests" in the README.
+- Questionnaire item tests in the v0.4.0 suite: 101 tests, each for one item of the MBS 715 health check form, that check whether the server's data can fill or show the item, or whether the server can create or update the kind of resource the item writes back. Each test sits in the `Form items` sub-group of the group of the resource it reads, creates or updates. Its title names the form item and either the FHIR elements behind it, for example `Can populate value (Quantity) in Weight > Last result value`, or the resource it creates or updates, for example `Can create Body Weight from Weight > New result`. Six laboratory result items are tested in the Pathology Result group. See "Questionnaire item tests" in the README.
 - An optional QuestionnaireResponse search by patient + questionnaire + status, as the form uses to find the last completed health check.
 - An SHC-only generator, registered in `config.basic.json`, that adds these tests on every regeneration. Generation stops with an error when a test title differs from `lib/smart_health_checks_test_kit/questionnaire_generator/test_names.yml`.
 

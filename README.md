@@ -20,9 +20,9 @@ The test suite validates resource conformance, search capabilities, and referenc
 
 ## Questionnaire item tests
 
-The v0.4.0 suite also checks whether your server's data can fill the items of the MBS 715 health check form (`http://www.health.gov.au/assessments/mbs/715`). There are 101 of these tests, one per form item, each named after the FHIR element and the form item, for example `Can populate value (Quantity) in Weight > Last result value`.
+The v0.4.0 suite also checks whether your server's data can fill or show items of the MBS 715 health check form (`http://www.health.gov.au/assessments/mbs/715`), and whether the server can create or update the kinds of resource the form writes back. There are 101 of these tests, one for each form item listed in `lib/smart_health_checks_test_kit/questionnaire_generator/test_names.yml`; the form's other items have no test. A test's title names the form item and the FHIR elements behind it, for example `Can populate value (Quantity) in Weight > Last result value`. The `Can create` and `Can update` titles name a resource instead of elements, for example `Can create Body Weight from Weight > New result`.
 
-Each test sits under the group of the resource it reads. A group with form item tests has two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. Only the parent group has a run button, and it runs both sub-groups.
+Each test sits under the group of the resource it reads, creates or updates. A group with form item tests has two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. Only the parent group has a run button, and it runs both sub-groups.
 
 | Title starts with | Passes when | Skips when |
 |---|---|---|
@@ -42,14 +42,14 @@ What to expect when you run them:
 
 - The form item tests send no requests. The `FHIR API` sub-group of Questionnaire Response Tests ends with one extra, optional search by patient + questionnaire + status, which the form uses to find the last completed health check.
 - The form accepts only recent results for some items, so older data skips their tests: 12 months for CVD risk > Weight, HbA1c and eGFR, 18 months for uACR, 2 years for CVD risk > Systolic blood pressure, and 5 years for the three cholesterol items.
-- The Pathology Result group searches only for the LOINC codes in its `clinical-code` setting in `config.basic.json`, `32309-7` (cholesterol ratio) and `14647-2` (Total Cholesterol). The HDL Cholesterol, cholesterol ratio, HbA1c, uACR and eGFR tests read results with other codes, so they skip even when your server has the data.
+- The Pathology Result group searches only for the LOINC codes in its `clinical-code` setting in `config.basic.json`, `32309-7` (cholesterol ratio) and `14647-2` (Total Cholesterol). No form item test reads a `32309-7` result. The HDL Cholesterol, HbA1c, uACR and eGFR tests read results with other codes, and the cholesterol ratio test needs an HDL Cholesterol result as well as a Total Cholesterol one, so these five tests skip even when your server has the data.
 - `BMI > New result` and `CVD risk > Height` need the Patient group's results, and count only a height measured after the patient turned 18. `BMI > Last result value` needs the Body Height group's results. Run the whole suite to check these three: if the earlier group did not run in the same test run, the test skips and names it.
 - History of atrial fibrillation, Diabetes, Years since diabetes diagnosis and Sex assigned at birth check only that the elements are present. Their descriptions say so, and a pass names the elements found instead of an expression.
 - Four tests are optional because the Patient profile does not mark their elements Must Support: Home address > No fixed address and the three Medicare number items.
 
 ### Form Items Summary
 
-The Form Items Summary group shows one checklist of all 101 form items, by form section, with the number of each item's test. It reads the latest results in your session and sends no requests, so run the other groups first, and run it again to refresh the checklist. It skips when no form item test has run in the session.
+The Form Items Summary group shows one checklist of the 101 form items that have a test, by form section, with the number of each item's test. It reads the latest results in your session and sends no requests, so run the other groups first, and run it again to refresh the checklist. It skips when no form item test has run in the session.
 
 | Mark | Meaning |
 |---|---|
@@ -58,11 +58,11 @@ The Form Items Summary group shows one checklist of all 101 form items, by form 
 | ❌ | The test failed or errored. |
 | ⬜ | The test has no result in this session, for example because its group has not run. |
 
-The group itself passes once any form item test has run, so a pass here does not mean that every item works.
+The group itself passes once any form item test has run, so a pass here does not mean that every item on the checklist works.
 
 ### Changing the form item tests
 
-The tests are generated. To change them, edit `lib/smart_health_checks_test_kit/questionnaire_generator/` and run `bundle exec rake smart_health_checks:generate`. The file `test_names.yml` there lists the agreed title and group of each item, and generation stops with an error when a listed item gets another title or group.
+The tests are generated. To change them, edit `lib/smart_health_checks_test_kit/questionnaire_generator/` and run `bundle exec rake smart_health_checks:generate`. The file `test_names.yml` there lists the agreed title and group of each tested item, and generation stops with an error when a listed item gets another title or group.
 
 ## Hosted instance
 
