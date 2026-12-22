@@ -67,7 +67,7 @@ module SmartHealthChecksTestKit
       def add_item_test(text)
         item = text.item
         content = TestFile::Content.new(name: test_name(text), title: text.title, description: text.description,
-                                        call: ItemCall.new(item).call, optional: ItemOverrides::OPTIONAL.include?(item.link_id))
+                                        call: ItemCall.new(item).call, optional: ItemOverrides::OPTIONAL.include?(item.override_id))
         add_test(item.group, content)
       end
 

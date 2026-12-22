@@ -2,7 +2,7 @@
 
 module SmartHealthChecksTestKit
   module QuestionnaireGenerator
-    # The hand-kept parts of the questionnaire item tests, by linkId.
+    # The hand-kept parts of the health check's item tests, by linkId. Items of other forms have none.
     module ItemOverrides
       # Labels of the agreed test names that the label rule does not give.
       LABELS = {

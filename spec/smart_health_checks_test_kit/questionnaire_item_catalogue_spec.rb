@@ -129,6 +129,14 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     )
   end
 
+  it "takes an item for a calculated one by the health check's list in the health check only" do
+    stub_const('SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS', %w[AboriginalTorresStraitIslanderHealthCheck SecondForm])
+    stub_const("#{described_class}::CALCULATED", ['the-item'])
+    forms = %w[AboriginalTorresStraitIslanderHealthCheck SecondForm].map { |id| one_item_form('string', id:) }
+
+    expect(catalogue_of_forms(forms).items.map(&:kind)).to eq(%i[calculate populate])
+  end
+
   it 'stops generation when an item needs more than two kinds of resource' do
     catalogue = catalogue_of_one_item('decimal', %w[Patient Condition Immunization].map { |title| [title, 'calculatedExpression'] })
 

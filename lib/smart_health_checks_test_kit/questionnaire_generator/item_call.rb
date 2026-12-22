@@ -45,7 +45,7 @@ module SmartHealthChecksTestKit
       end
 
       def populate_call
-        presence = ItemOverrides::PRESENCE_ONLY[@item.link_id]
+        presence = ItemOverrides::PRESENCE_ONLY[@item.override_id]
         return Call.new(*POPULATE, :perform_presence_test, presence_arguments(presence[:paths])) if presence
 
         own, earlier = read_bindings
@@ -75,12 +75,12 @@ module SmartHealthChecksTestKit
       end
 
       def answers
-        ItemOverrides::SAMPLE_ANSWERS[@item.link_id]
+        ItemOverrides::SAMPLE_ANSWERS[@item.override_id]
       end
 
       # The binding of the test's own group and, for an item that pairs two results, the earlier one.
       def read_bindings
-        paired = ItemOverrides::PAIRED_QUERIES[@item.link_id]
+        paired = ItemOverrides::PAIRED_QUERIES[@item.override_id]
         return paired.map { |source| binding_of(source) } if paired
 
         [only_binding_in(@item.group), (only_binding_in(@item.earlier_group) if @item.earlier_group)]

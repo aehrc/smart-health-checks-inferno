@@ -174,6 +174,15 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
       expect(health_check_tests).to eq(baseline['groups'].flat_map { |group| group['form_items'] })
     end
+
+    it 'makes the shared item optional for the health check only' do
+      optional = %w[home_address_no_fixed_address made_up_second_form_has_no_permanent_home].select do |name|
+        path = File.join(QuestionnaireGeneratorSpec.generated_with_second_form, "patient/patient_form_item_#{name}_test.rb")
+        File.read(path).match?(/^\s*optional$/)
+      end
+
+      expect(optional).to eq(['home_address_no_fixed_address'])
+    end
   end
 
   it 'adds 4 populate tests and 1 create test to the Body Weight group' do

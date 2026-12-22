@@ -76,7 +76,7 @@ module SmartHealthChecksTestKit
 
       # Mirrors ItemCall, which pairs the results of the item's two groups or of its PAIRED_QUERIES.
       def latest
-        @item.earlier_group || ItemOverrides::PAIRED_QUERIES.key?(@item.link_id) ? PAIRED_LATEST : LATEST
+        @item.earlier_group || ItemOverrides::PAIRED_QUERIES.key?(@item.override_id) ? PAIRED_LATEST : LATEST
       end
     end
   end

@@ -33,7 +33,7 @@ module SmartHealthChecksTestKit
         'calculatedExpression' => :populate,
         'enableWhenExpression' => :show
       }.freeze
-      # Items whose answer the form computes from several values, like a BMI or a ratio, rather than takes from
+      # Health check items whose answer the form computes from several values, like a BMI or a ratio, rather than takes from
       # one: their expressions are initial or calculated ones like any other.
       CALCULATED = %w[obs-bmi-lastresult obs-bmi-newresult cvdrisk-totalhdlratio].freeze
       TEMPLATE = 'templateExtract'
@@ -91,7 +91,7 @@ module SmartHealthChecksTestKit
 
       def use_kind(link_id, source, use)
         return template_kind(source) if use.extension == TEMPLATE
-        return :calculate if CALCULATED.include?(link_id)
+        return :calculate if source.form.root['id'] == HEALTH_CHECK_ID && CALCULATED.include?(link_id)
 
         KINDS.fetch(use.extension) { raise "Questionnaire item #{link_id}: no test kind for its #{use.extension}" }
       end

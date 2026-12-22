@@ -2,6 +2,7 @@
 
 require 'yaml'
 require 'inferno_suite_generator'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_generator/item_call'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_generator/item_catalogue'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_generator/item_texts'
 
@@ -93,8 +94,52 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     names = YAML.load_file(described_class::NAMES_FILE)
     names['Patient'] = names['Patient'].merge('another-removed-item' => 'Can populate name (HumanName) in Gone')
 
-    expect { described_class.new(items:, ig_resources:, labels:).texts }.to raise_error(/no form has: a-removed-item/)
-    expect { described_class.new(items:, ig_resources:, names:).texts }.to raise_error(/no form has: another-removed-item/)
+    expect { described_class.new(items:, ig_resources:, labels:).texts }.to raise_error(/the health check does not have: a-removed-item/)
+    expect { described_class.new(items:, ig_resources:, names:).texts }.to raise_error(/the health check does not have: another-removed-item/)
+  end
+
+  # The health check's item, as another form with the same linkId would hold it.
+  def in_another_form(link_id)
+    form = InfernoSuiteGenerator::QuestionnaireUsage::Form.new('id' => 'AnotherForm', 'title' => 'Another form',
+                                                               'url' => 'https://example.org/another-form')
+    item(link_id).with(form:)
+  end
+
+  def text_in_another_form(link_id)
+    another = in_another_form(link_id)
+    described_class.new(items: [*items, another], ig_resources:).texts.find { |text| text.item.equal?(another) }
+  end
+
+  it 'gives an item of another form neither the label nor the notes the health check has for its linkId' do
+    text = text_in_another_form('obs-bmi-newresult')
+
+    expect(text.title).to end_with('to calculate BMI (calculated) > New result')
+    expect(text.description).to start_with('Form item **BMI (calculated) > New result**')
+    expect(text.description).not_to include('is a sample of 70 kg')
+  end
+
+  it 'takes the title elements of an item of another form from its expression, not from the overrides' do
+    expect(text_in_another_form('cvdrisk-bmi-weight-decimal').title).to eq('Can populate value (Quantity) in Body mass index (BMI) > Weight')
+  end
+
+  it 'does not say that an item of another form is checked only for element presence or against pairs of results' do
+    expect(text_in_another_form('1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd').description).not_to include('Only element presence')
+    expect(text_in_another_form('cvdrisk-totalhdlratio').description).not_to include('pairs of results')
+  end
+
+  it 'calls the test of an item of another form without the presence check and the sample answers of the health check' do
+    presence, sampled = %w[1c1eea28-6c82-4b7b-aaa3-8655ce70f2fd obs-bmi-newresult].map do |link_id|
+      SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCall.new(in_another_form(link_id)).call
+    end
+
+    expect(presence.method).to eq(:perform_populate_test)
+    expect(sampled.argument).not_to have_key(:answers)
+  end
+
+  it 'stops generation when the health check no longer has a listed item, although another form has its linkId' do
+    moved = items.map { |own| own.link_id == 'obs-bmi-newresult' ? in_another_form(own.link_id) : own }
+
+    expect { described_class.new(items: moved, ig_resources:).texts }.to raise_error(/the health check does not have: obs-bmi-newresult/)
   end
 
   def description(link_id)

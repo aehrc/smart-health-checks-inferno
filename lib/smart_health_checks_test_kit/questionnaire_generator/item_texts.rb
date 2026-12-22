@@ -41,10 +41,10 @@ module SmartHealthChecksTestKit
       private
 
       def check_link_ids
-        known = @items.map(&:link_id)
+        known = @items.filter_map(&:override_id)
         listed = [@labels, ELEMENTS, PRESENCE_ONLY, NOTES, SAMPLE_ANSWERS, PAIRED_QUERIES, @names].flat_map(&:keys)
         missing = (listed + OPTIONAL).uniq - known
-        raise "Questionnaire test names and overrides list items no form has: #{missing.join(', ')}" if missing.any?
+        raise "Questionnaire test names and overrides list items the health check does not have: #{missing.join(', ')}" if missing.any?
       end
 
       def check_names(texts)
@@ -64,8 +64,8 @@ module SmartHealthChecksTestKit
       end
 
       def text(item)
-        label = @labels.fetch(item.link_id, item.label)
-        notes = [*NOTES[item.link_id], PRESENCE_ONLY.dig(item.link_id, :note)].compact
+        label = @labels.fetch(item.override_id, item.label)
+        notes = [*NOTES[item.override_id], PRESENCE_ONLY.dig(item.override_id, :note)].compact
         description = ItemDescription.new(item, label, notes:).to_s
         Text.new(item:, label:, title: title(item, label), description:)
       end
@@ -94,7 +94,7 @@ module SmartHealthChecksTestKit
 
       def elements_by_group(item)
         groups = TitleElements.new(item, @profile_elements).by_group
-        own = PRESENCE_ONLY.dig(item.link_id, :elements) || ELEMENTS[item.link_id]
+        own = PRESENCE_ONLY.dig(item.override_id, :elements) || ELEMENTS[item.override_id]
         own ? groups.merge(item.group => own.map { |path| @profile_elements.element(item.group, path) }) : groups
       end
 
