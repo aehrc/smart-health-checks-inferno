@@ -43,7 +43,12 @@ module SmartHealthChecksTestKit
       end
 
       def items
-        tested_uses.group_by { |source, use| [source.form, use.link_id] }.map { |(_form, link_id), pairs| item(link_id, pairs) }
+        items = tested_uses.group_by { |source, use| [source.form, use.link_id] }
+                           .map { |(_form, link_id), pairs| item(link_id, pairs) }
+        untested = QUESTIONNAIRE_IDS - items.map { |item| item.form.root['id'] }
+        raise "Questionnaire #{untested.join(', ')} gives no form item test" if untested.any?
+
+        items
       end
 
       private
@@ -74,13 +79,17 @@ module SmartHealthChecksTestKit
                  variables: form_items.variables(link_id), bindings: bindings(link_id, pairs))
       end
 
+      def item_name(source, link_id)
+        "Questionnaire #{source.form.root['id']} item #{link_id}"
+      end
+
       def form_items(form)
         @forms[form] ||= FormItems.new(form)
       end
 
       def item_kind(link_id, pairs)
         ways = pairs.map { |source, use| [use.extension, use_kind(link_id, source, use)] }.uniq
-        raise "Questionnaire item #{link_id} is used in several ways: #{ways.map(&:first).join(', ')}" unless ways.one?
+        raise "#{item_name(pairs.first.first, link_id)} is used in several ways: #{ways.map(&:first).join(', ')}" unless ways.one?
 
         ways.first.last
       end
@@ -89,7 +98,7 @@ module SmartHealthChecksTestKit
         return template_kind(source) if use.extension == TEMPLATE
         return :calculate if CALCULATED.include?(link_id)
 
-        KINDS.fetch(use.extension) { raise "Questionnaire item #{link_id}: no test kind for its #{use.extension}" }
+        KINDS.fetch(use.extension) { raise "#{item_name(source, link_id)}: no test kind for its #{use.extension}" }
       end
 
       def template_kind(source)
@@ -99,30 +108,35 @@ module SmartHealthChecksTestKit
 
       def bindings(link_id, pairs)
         bindings = pairs.group_by(&:first).map { |source, uses| item_binding(link_id, source, uses.map(&:last)) }
-        at_most_two_groups(link_id, bindings.map(&:group).uniq)
+        at_most_two_groups(item_name(pairs.first.first, link_id), bindings.map(&:group).uniq)
         bindings.sort_by { |binding| @groups.index(binding.group) }
       end
 
-      def at_most_two_groups(link_id, groups)
-        return if groups.size <= 2
-
-        raise "Questionnaire item #{link_id} reads from #{groups.size} groups: #{groups.map(&:title).join(', ')}"
+      def at_most_two_groups(name, groups)
+        raise "#{name} reads from #{groups.size} groups: #{groups.map(&:title).join(', ')}" if groups.size > 2
       end
 
       def item_binding(link_id, source, uses)
-        raise "Questionnaire item #{link_id}: #{source.name} links to #{source.groups.size} groups" unless source.groups.one?
-
-        group = source.groups.first
+        name = item_name(source, link_id)
+        group = only_group(name, source)
         binding = Binding.new(group:, source: source.name, query: source.query&.to_s, elements: elements(group, uses))
-        check_readable(link_id, binding) unless uses.first.extension == TEMPLATE
+        check_readable(name, binding) unless uses.first.extension == TEMPLATE
         binding
+      end
+
+      def only_group(name, source)
+        raise "#{name}: #{source.name} links to #{source.groups.size} groups" unless source.groups.one?
+
+        source.groups.first
       end
 
       # The populate tests pick resources with FormQuery and look for these elements; an item they cannot check
       # would raise at run time or pass on no element.
-      def check_readable(link_id, binding)
+      def check_readable(name, binding)
         FormQuery.new(binding.query || binding.group.resource)
-        raise "Questionnaire item #{link_id} reads no element of #{binding.source}" if binding.elements.empty?
+        raise "#{name} reads no element of #{binding.source}" if binding.elements.empty?
+      rescue ArgumentError => e
+        raise ArgumentError, "#{name}: #{e.message}"
       end
 
       def elements(group, uses)

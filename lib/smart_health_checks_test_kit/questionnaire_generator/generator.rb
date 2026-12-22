@@ -8,6 +8,7 @@ require_relative 'group_template'
 require_relative 'item_call'
 require_relative 'item_catalogue'
 require_relative 'item_texts'
+require_relative 'list_check'
 require_relative 'test_file'
 
 module SmartHealthChecksTestKit
@@ -41,6 +42,7 @@ module SmartHealthChecksTestKit
       end
 
       def generate
+        ListCheck.new(@ig_resources).run
         items = ItemCatalogue.new(ig_resources: @ig_resources, groups: suite_groups).items
         texts = in_list_order(ItemTexts.new(items:, ig_resources: @ig_resources).texts)
         add_test(response_group, LATEST_COMPLETED_SEARCH)

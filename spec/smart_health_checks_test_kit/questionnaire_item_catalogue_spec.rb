@@ -61,6 +61,8 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     expect(groups).to eq(two_resource_items)
   end
 
+  let(:form_and_item) { 'Questionnaire AboriginalTorresStraitIslanderHealthCheck item the-item' }
+
   # Builds a catalogue over a one-item form, whose item each of `uses` reads, as `[group title, extension]`.
   # Each use reads `reads` through the form query `query`.
   def catalogue_of_one_item(type, uses, reads: ['code'], query: nil)
@@ -112,12 +114,14 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
   end
 
   it 'gives no entry to an item only an unlisted form holds, whether its query links to a group or is a laboratory one' do
-    stub_sources([one_use_source(one_item_form('string', id: 'Unlisted'), suite_groups(%w[Condition]), 'initialExpression')])
+    listed = one_item_form('string')
+    groups = suite_groups(%w[Condition]) << pathology_group
+    stub_sources([one_item_form('string', id: 'Unlisted'), listed].map { |form| one_use_source(form, groups.first(1), 'initialExpression') })
     allow(InfernoSuiteGenerator::QuestionnaireUsage::Query).to receive(:in) do |form, _matcher, _ig_resources|
-      [one_use_source(form, [pathology_group], 'initialExpression')]
+      [one_use_source(form, groups.last(1), 'initialExpression')]
     end
 
-    expect(described_class.new(ig_resources: nil, groups: [pathology_group]).items).to be_empty
+    expect(described_class.new(ig_resources: nil, groups:).items.map(&:form)).to eq([listed])
   end
 
   it 'gives an item two listed forms share one entry per form' do
@@ -129,22 +133,29 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     )
   end
 
+  it 'stops generation when a listed form gives no item to test' do
+    stub_const('SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS', %w[FirstForm SecondForm])
+    catalogue = catalogue_of_forms([one_item_form('string', id: 'FirstForm'), one_item_form('group', id: 'SecondForm')])
+
+    expect { catalogue.items }.to raise_error(/Questionnaire SecondForm gives no form item test/)
+  end
+
   it 'stops generation when an item needs more than two kinds of resource' do
     catalogue = catalogue_of_one_item('decimal', %w[Patient Condition Immunization].map { |title| [title, 'calculatedExpression'] })
 
-    expect { catalogue.items }.to raise_error(/the-item reads from 3 groups: Patient, Condition, Immunization/)
+    expect { catalogue.items }.to raise_error(/#{form_and_item} reads from 3 groups: Patient, Condition, Immunization/)
   end
 
   it 'stops generation when the form uses an item in a way no test kind covers' do
     catalogue = catalogue_of_one_item('string', [%w[Condition answerExpression]])
 
-    expect { catalogue.items }.to raise_error(/the-item: no test kind for its answerExpression/)
+    expect { catalogue.items }.to raise_error(/#{form_and_item}: no test kind for its answerExpression/)
   end
 
   it 'stops generation when the form uses an item in two ways' do
     catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression], %w[Condition enableWhenExpression]])
 
-    expect { catalogue.items }.to raise_error(/the-item is used in several ways: initialExpression, enableWhenExpression/)
+    expect { catalogue.items }.to raise_error(/#{form_and_item} is used in several ways: initialExpression, enableWhenExpression/)
   end
 
   it 'stops generation when a form query links to several groups' do
@@ -152,19 +163,19 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     stub_sources([one_use_source(one_item_form('string'), groups, 'initialExpression')])
     catalogue = described_class.new(ig_resources: nil, groups: groups + [pathology_group])
 
-    expect { catalogue.items }.to raise_error(/the-item: Condition links to 2 groups/)
+    expect { catalogue.items }.to raise_error(/#{form_and_item}: Condition links to 2 groups/)
   end
 
   it 'stops generation when a form query filters on a parameter the populate tests cannot apply' do
     catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression]], query: 'Condition?onset-age=5')
 
-    expect { catalogue.items }.to raise_error(ArgumentError, /no Condition element for onset-age/)
+    expect { catalogue.items }.to raise_error(ArgumentError, /#{form_and_item}: .*no Condition element for onset-age/)
   end
 
   it 'stops generation when an item reads a resource but none of its elements' do
     catalogue = catalogue_of_one_item('string', [%w[Condition initialExpression]], reads: [])
 
-    expect { catalogue.items }.to raise_error(/the-item reads no element of Condition/)
+    expect { catalogue.items }.to raise_error(/#{form_and_item} reads no element of Condition/)
   end
 
   it 'maps the six laboratory items, which the tracing links to no group, to the Pathology Result group' do
