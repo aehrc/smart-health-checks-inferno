@@ -32,7 +32,7 @@ module SmartHealthChecksTestKit
 
       def form_sub_groups(form_item_ids)
         form_item_ids.group_by { |id| form(id) }.map do |form, test_ids|
-          { id: "form_items_#{form.root['id'].underscore.tr('.', '_')}", title: form.title, test_ids:,
+          { id: QuestionnaireGenerator.form_sub_group_id(form.root['id']), title: form.title, test_ids:,
             description: form_items_description(health_check: form.root['id'] == HEALTH_CHECK_ID) }
         end
       end

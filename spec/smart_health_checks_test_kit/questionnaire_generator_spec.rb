@@ -62,8 +62,10 @@ module QuestionnaireGeneratorSpec
     }
   end
 
-  # Lists the second form first by default, as the health check's tests must not depend on its place in the list.
-  def self.generated_with_second_form(questionnaire_ids = %w[MadeUpSecondForm AboriginalTorresStraitIslanderHealthCheck])
+  # The second form comes first by default, as the health check's tests must not depend on its place in the list.
+  SECOND_FORM_FIRST = %w[MadeUpSecondForm AboriginalTorresStraitIslanderHealthCheck].freeze
+
+  def self.generated_with_second_form(questionnaire_ids = SECOND_FORM_FIRST)
     @generated_with_second_form ||= {}
     @generated_with_second_form[questionnaire_ids] ||= generate_suite(generated_folder_of_linked_kit, questionnaire_ids:)
   end
@@ -77,10 +79,10 @@ module QuestionnaireGeneratorSpec
     File.join(linked_kit, 'generated').tap { |folder| Dir.mkdir(folder) }
   end
 
-  # The sub-groups, form item tests, search test and empty Form Items Summary of a generated suite.
-  def self.outline(suite_dir)
+  # The sub-groups, form item tests, search test and empty Form Items Summary of a suite generated for `questionnaire_ids`.
+  def self.outline(suite_dir, questionnaire_ids = %w[AboriginalTorresStraitIslanderHealthCheck])
     output, errors, status = Open3.capture3({ 'APP_ENV' => 'test' }, 'bundle', 'exec', 'ruby',
-                                            'spec/support/generated_suite_outline.rb', suite_dir, chdir: REPO_ROOT)
+                                            'spec/support/generated_suite_outline.rb', suite_dir, *questionnaire_ids, chdir: REPO_ROOT)
     raise errors unless status.success?
 
     YAML.safe_load(output)
@@ -155,7 +157,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
   context 'with a second form listed that shares a linkId and a label with the health check' do
     let(:baseline) { YAML.load_file(File.join(QuestionnaireGeneratorSpec::REPO_ROOT, 'spec/fixtures/form_item_tests_baseline.yml')) }
-    let(:outline) { QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form) }
+    let(:outline) { QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form, QuestionnaireGeneratorSpec::SECOND_FORM_FIRST) }
     let(:form_item_tests) { outline['groups'].flat_map { |group| group['form_items'] } }
 
     it "gives the second form's items their own tests, with its ID in the test id and file name and its item text in the title" do
@@ -213,13 +215,23 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
     it 'puts and numbers the health check first when the list does' do
       listed = %w[AboriginalTorresStraitIslanderHealthCheck MadeUpSecondForm]
-      outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed))
+      outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed), listed)
       patient = outline['groups'].find { |group| group['id'] == 'smart_health_checks_v040_patient' }
 
       expect(patient['forms'].map { |form| form['id'] }).to eq(
         %w[form_items_aboriginal_torres_strait_islander_health_check form_items_made_up_second_form]
       )
       expect(outline['summary']).to include('| ⬜ | Name | 1.1.2.1.01 |', '| ⬜ | Has no permanent home | 1.1.2.2.01 |')
+      expect(outline['summary'].scan(/^### .+$/)).to eq(['### Aboriginal and Torres Strait Islander Health Check', '### Made-up Second Form'])
+    end
+
+    it 'gives each form its own part of the summary, with a label that both forms have on a row in each' do
+      legend, second_form, health_check = outline['summary'].split(/^### /)
+
+      expect(legend).to start_with('✅ works').and(satisfy { |text| !text.include?('form items work') })
+      expect(second_form).to start_with("Made-up Second Form\n\n**0 of 2** form items work")
+      expect(health_check).to start_with("Aboriginal and Torres Strait Islander Health Check\n\n**0 of 101** form items work")
+      expect([second_form, health_check]).to all(include('| Date of birth |'))
     end
 
     it 'makes the shared item optional for the health check only' do

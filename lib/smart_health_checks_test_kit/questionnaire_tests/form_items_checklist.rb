@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require_relative '../questionnaire_generator/questionnaire_ids'
+
 module SmartHealthChecksTestKit
-  # A Markdown checklist of a suite's form item tests, from their latest results in a session.
+  # A Markdown checklist of a suite's form item tests, one part per listed form, from their latest results in a session.
   class FormItemsChecklist
     # The words the generator starts each form item test's description with.
     DESCRIPTION = /^Form item \*\*(?<label>.+?)\*\*(?:, in the (?<section>.+) section)?\.$/
@@ -11,7 +13,7 @@ module SmartHealthChecksTestKit
     UNCHECKED = '⬜'
     MARKS = { 'pass' => WORKS, 'skip' => SKIPPED, 'fail' => FAILED, 'error' => FAILED }.freeze
 
-    Item = Data.define(:label, :section, :number, :mark)
+    Item = Data.define(:label, :section, :number, :mark, :group)
 
     def initialize(suite, test_session_id)
       @tests = tests_in(suite).select { |test| test.id.to_s.include?('_form_item_') }
@@ -23,7 +25,10 @@ module SmartHealthChecksTestKit
     end
 
     def to_s
-      [totals, legend, *items.group_by(&:section).map { |section, listed| table(section, listed) }].join("\n\n")
+      return [totals(items), legend, *tables(items)].join("\n\n") if QuestionnaireGenerator::QUESTIONNAIRE_IDS.one?
+
+      parts = items_by_form.flat_map { |form_items| ["### #{form_items.first.group.title}", totals(form_items), *tables(form_items)] }
+      [legend, *parts].join("\n\n")
     end
 
     private
@@ -32,8 +37,15 @@ module SmartHealthChecksTestKit
       @items ||= @tests.map do |test|
         words = DESCRIPTION.match(test.description.to_s)
         Item.new(label: words ? words[:label] : test.title, section: (words && words[:section]) || 'Other',
-                 number: test.short_id, mark: MARKS.fetch(latest_results[test.id.to_s], UNCHECKED))
+                 number: test.short_id, mark: MARKS.fetch(latest_results[test.id.to_s], UNCHECKED), group: test.parent)
       end
+    end
+
+    def items_by_form
+      in_list_order = QuestionnaireGenerator::QUESTIONNAIRE_IDS.map { |id| QuestionnaireGenerator.form_sub_group_id(id) }
+      items.group_by { |item| item.group.id.to_s.split('-').last }
+           .sort_by { |sub_group_id, _items| in_list_order.index(sub_group_id) || in_list_order.size }
+           .map(&:last)
     end
 
     def tests_in(runnable)
@@ -46,21 +58,23 @@ module SmartHealthChecksTestKit
                                                         .to_h { |result| [result.test_id.to_s, result.result] }
     end
 
-    def totals
-      "**#{count(WORKS)} of #{items.size}** form items work with this server's data, " \
-        "#{count(SKIPPED)} skipped and #{count(FAILED)} failed." \
-        "#{" #{count(UNCHECKED)} have no result yet." if count(UNCHECKED).positive?}"
+    def totals(items)
+      marks = items.map(&:mark).tally
+      marks.default = 0
+      "**#{marks[WORKS]} of #{items.size}** form items work with this server's data, " \
+        "#{marks[SKIPPED]} skipped and #{marks[FAILED]} failed." \
+        "#{" #{marks[UNCHECKED]} have no result yet." if marks[UNCHECKED].positive?}"
     end
 
     # The empty box appears only when some groups have not run in the session, so its legend does too.
     def legend
       marks = ["#{WORKS} works", "#{SKIPPED} skipped: no data to check the item", "#{FAILED} failed"]
-      marks << "#{UNCHECKED} no result yet: its group has not run in this session" if count(UNCHECKED).positive?
+      marks << "#{UNCHECKED} no result yet: its group has not run in this session" if items.any? { |item| item.mark == UNCHECKED }
       marks.join(' · ')
     end
 
-    def count(mark)
-      items.count { |item| item.mark == mark }
+    def tables(items)
+      items.group_by(&:section).map { |section, listed| table(section, listed) }
     end
 
     def table(section, items)
