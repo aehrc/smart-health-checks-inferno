@@ -83,9 +83,7 @@ module SmartHealthChecksTestKit
                  variables: form_items.variables(link_id), bindings: bindings(link_id, pairs))
       end
 
-      def item_name(source, link_id)
-        "Questionnaire #{source.form.root['id']} item #{link_id}"
-      end
+      def item_name(source, link_id) = "Questionnaire #{source.form.root['id']} item #{link_id}"
 
       def form_items(form)
         @forms[form] ||= FormItems.new(form)
