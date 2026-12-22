@@ -18,6 +18,7 @@ module SmartHealthChecksTestKit
       def run
         check_ids
         check_assembled
+        check_urls
       end
 
       private
@@ -35,6 +36,12 @@ module SmartHealthChecksTestKit
       def check_assembled
         unassembled = QUESTIONNAIRE_IDS.find { |id| extension_urls(@forms[id]).intersect?(UNASSEMBLED_URLS) }
         raise "Questionnaire #{unassembled} must be assembled first: list the assembled form instead" if unassembled
+      end
+
+      def check_urls
+        QUESTIONNAIRE_IDS.group_by { |id| @forms[id].url }.each do |url, ids|
+          raise "Listed Questionnaires #{ids.join(', ')} share the canonical URL #{url}" if url && ids.size > 1
+        end
       end
 
       def extension_urls(node)

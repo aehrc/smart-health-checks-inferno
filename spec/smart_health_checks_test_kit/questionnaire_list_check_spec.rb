@@ -32,6 +32,13 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::Generator do
       .to raise_error(/QUESTIONNAIRE_IDS repeats FirstForm\z/)
   end
 
+  it 'stops generation when two listed forms share a canonical URL' do
+    forms = %w[FirstForm SecondForm].map { |id| form(id, url: 'https://example.org/shared') } << form('ThirdForm')
+
+    expect { generate(%w[FirstForm SecondForm ThirdForm], forms) }
+      .to raise_error(%r{FirstForm, SecondForm share the canonical URL https://example.org/shared})
+  end
+
   context 'with the forms of the 0.4.0 package' do
     def package_forms
       generator = InfernoSuiteGenerator::Generator
