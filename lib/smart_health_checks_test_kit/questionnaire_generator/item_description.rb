@@ -32,7 +32,7 @@ module SmartHealthChecksTestKit
 
       def to_s
         section = ", in the #{@item.ancestors.first} section" if @item.ancestors.any?
-        ["Form item **#{@label}**#{section}.", *body, '', link_id_line].join("\n")
+        ["Form item **#{@label}**#{section}.", *body, '', link_id_line, '', *definition].join("\n")
       end
 
       private
@@ -41,6 +41,11 @@ module SmartHealthChecksTestKit
         query = { expression: "repeat(item).where(linkId = '#{@item.link_id}')", resource: HOSTED_FORM }
                 .map { |name, value| "#{name}=#{ERB::Util.url_encode(value)}" }.join('&')
         "linkId: [`#{@item.link_id}`](#{FHIRPATH_LAB}?#{query}) (opens the item in FHIRPath Lab)"
+      end
+
+      def definition
+        ['**Where it is defined**',
+         "- Questionnaire: #{@item.form.title} (`#{@item.form.url}`)"]
       end
 
       def body

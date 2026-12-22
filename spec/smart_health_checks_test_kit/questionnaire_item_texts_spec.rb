@@ -113,6 +113,9 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       The test checks each fetched result on its own, so it can pass on an older result where the form, which reads only the latest, would show nothing.
 
       linkId: [`obs-weight-lastresult`](https://fhirpath-lab.com/FhirPath?expression=repeat%28item%29.where%28linkId%20%3D%20%27obs-weight-lastresult%27%29&resource=https%3A%2F%2Fsmartforms.csiro.au%2Fapi%2Ffhir%2FQuestionnaire%2FAboriginalTorresStraitIslanderHealthCheck) (opens the item in FHIRPath Lab)
+
+      **Where it is defined**
+      - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
     MARKDOWN
   end
 
@@ -120,6 +123,40 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     expect(texts).to all(satisfy do |text|
       text.description.include?("linkId: [`#{text.item.link_id}`](https://fhirpath-lab.com/FhirPath?") &&
         text.description.include?("%27#{text.item.link_id}%27")
+    end)
+  end
+
+  # The lines of a description's "Where it is defined" block, without its heading.
+  def definition_lines(description)
+    blocks = description.scan(/^\*\*Where it is defined\*\*\n((?:- .+(?:\n|\z))+)/).flatten
+    expect(blocks.size).to eq(1), description
+    blocks.first.lines(chomp: true)
+  end
+
+  # The value of the "Where it is defined" line that starts with `name`.
+  def defined_value(description, name)
+    lines = definition_lines(description).select { |line| line.start_with?("- #{name}: ") }
+    expect(lines.size).to eq(1), description
+    lines.first.delete_prefix("- #{name}: ")
+  end
+
+  def forms_holding(link_id)
+    forms = ig_resources.get_resources_by_type('Questionnaire').map(&:to_hash)
+    forms.select { |form| paths_to(link_id, form).any? }
+  end
+
+  # The items from the outermost down to each item with `link_id`.
+  def paths_to(link_id, node)
+    node.fetch('item', []).flat_map do |child|
+      own = child['linkId'] == link_id ? [[child]] : []
+      own + paths_to(link_id, child).map { |path| [child, *path] }
+    end
+  end
+
+  it 'names the questionnaire that holds the item, by title and canonical URL, in every description' do
+    expect(texts).to all(satisfy do |text|
+      names = forms_holding(text.item.link_id).map { |form| "#{form['title']} (`#{form['url']}`)" }
+      names.include?(defined_value(text.description, 'Questionnaire'))
     end)
   end
 
@@ -140,7 +177,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
     end
 
-    expect(prose_lines.values.max).to be <= 5
+    expect(prose_lines.values.max).to be <= 7
   end
 
   it 'says an older result can pass only where the form reads the latest of a sorted search' do
@@ -190,6 +227,9 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       This test repeats the result of this group's create test. The resource that test sends is a sample from the test kit's data, not the form's own output.
 
       linkId: [`obs-weight-newresult`](https://fhirpath-lab.com/FhirPath?expression=repeat%28item%29.where%28linkId%20%3D%20%27obs-weight-newresult%27%29&resource=https%3A%2F%2Fsmartforms.csiro.au%2Fapi%2Ffhir%2FQuestionnaire%2FAboriginalTorresStraitIslanderHealthCheck) (opens the item in FHIRPath Lab)
+
+      **Where it is defined**
+      - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
     MARKDOWN
     expect(description('allergysummary')).to include(
       "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
