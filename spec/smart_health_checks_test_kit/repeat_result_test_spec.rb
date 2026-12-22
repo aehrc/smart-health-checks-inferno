@@ -47,7 +47,8 @@ module RepeatResultSpec
         end
       end
 
-      # The layout of a generated group with form item tests: the two tests sit in sibling sub-groups.
+      # The layouts of a generated group with form item tests: the two tests sit in sibling sub-groups, and with
+      # several listed forms the repeating test sits one level deeper, in its form's sub-group.
       SOURCE_OUTCOMES.merge(absent: nil).each do |outcome, source_run|
         group do
           id :"nested_#{interaction}_#{outcome}"
@@ -68,6 +69,32 @@ module RepeatResultSpec
               include SmartHealthChecksTestKit::RepeatResultTest
 
               run { repeat_result_of source[:id] }
+            end
+          end
+        end
+
+        group do
+          id :"per_form_#{interaction}_#{outcome}"
+          run_as_group
+
+          group do
+            id :fhir_api
+            if source_run
+              test(id: source[:id]) do
+                title source[:title]
+                run(&source_run)
+              end
+            end
+          end
+          group do
+            id :form_items
+            group do
+              id :form_items_health_check
+              test(id: :repeat_test) do
+                include SmartHealthChecksTestKit::RepeatResultTest
+
+                run { repeat_result_of source[:id] }
+              end
             end
           end
         end
@@ -112,14 +139,15 @@ RSpec.describe SmartHealthChecksTestKit::RepeatResultTest do
   end
 
   def test_in(group, test_base_id)
-    [group, *group.groups].flat_map(&:tests).find { |test| test.id.end_with?("-#{test_base_id}") }
+    group.all_descendants.find { |runnable| runnable.id.end_with?("-#{test_base_id}") }
   end
 
   def result_of(group, test_base_id = 'repeat_test')
     results_repo.current_result_for_test_session(test_session.id, test_id: test_in(group, test_base_id).id)
   end
 
-  { '' => 'in its group', 'nested_' => 'in the sibling sub-group' }.each do |layout, place|
+  { '' => 'in its group', 'nested_' => 'in the sibling sub-group',
+    'per_form_' => "in the sibling of its form's parent sub-group" }.each do |layout, place|
     RepeatResultSpec::SOURCE_TESTS.each do |interaction, source|
       context "when repeating the #{interaction} test #{place}" do
         it "passes when the #{interaction} test passed" do

@@ -20,8 +20,8 @@ module SmartHealthChecksTestKit
 
     def sibling_test(source_test_id)
       group = self.class.parent
-      # A sub-group is not run on its own, so the test to repeat can sit in a sibling sub-group.
-      group = group.parent unless group.run_as_group?
+      # Sub-groups are not run on their own, so the test to repeat can sit in another one of the group that is.
+      group = group.parent until group.run_as_group?
       [group, *group.groups].flat_map(&:tests).find { |test| test.id.to_s.end_with?("-#{source_test_id}") }
     end
 
