@@ -183,6 +183,28 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
       expect(optional).to eq(['home_address_no_fixed_address'])
     end
+
+    it 'links an item of the second form to that form, and names it as the place where the item is defined' do
+      path = 'patient/patient_form_item_made_up_second_form_has_no_permanent_home_test.rb'
+      description = load_test(File.join(QuestionnaireGeneratorSpec.generated_with_second_form, path)).description
+
+      expect(description).to include(
+        'linkId: [`311d83bb-f22e-4f60-9b50-b6e38dd2059b`](https://fhirpath-lab.com/FhirPath?expression=repeat%28item%29.where%28linkId' \
+        '%20%3D%20%27311d83bb-f22e-4f60-9b50-b6e38dd2059b%27%29&resource=https%3A%2F%2Fsmartforms.csiro.au%2Fapi%2Ffhir' \
+        '%2FQuestionnaire%2FMadeUpSecondForm)'
+      )
+      expect(description).to include('- Questionnaire: Made-up Second Form (`https://example.org/fhir/Questionnaire/made-up-second-form`)')
+    end
+
+    it "writes the health check's test files as when it is the only listed form" do
+      alone, together = [QuestionnaireGeneratorSpec.generated[:with], QuestionnaireGeneratorSpec.generated_with_second_form].map do |suite_dir|
+        paths = Dir.glob(File.join(suite_dir, '*/*_form_item_*_test.rb')).reject { |path| path.include?('made_up_second_form') }
+        paths.to_h { |path| [File.basename(path), File.read(path)] }
+      end
+
+      expect(alone.size).to eq(101)
+      expect(together).to eq(alone)
+    end
   end
 
   it 'adds 4 populate tests and 1 create test to the Body Weight group' do

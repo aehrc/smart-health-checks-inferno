@@ -21,8 +21,8 @@ module SmartHealthChecksTestKit
       PATCH_DATA = "#{KIT_DATA} or the Extra Transaction Bundle input".freeze
 
       FHIRPATH_LAB = 'https://fhirpath-lab.com/FhirPath'
-      # The published assembled form: the IG package holds only its sections, as separate questionnaires.
-      HOSTED_FORM = 'https://smartforms.csiro.au/api/fhir/Questionnaire/AboriginalTorresStraitIslanderHealthCheck'
+      # Where the published forms are, each under its resource ID.
+      HOSTED_FORMS = 'https://smartforms.csiro.au/api/fhir/Questionnaire'
 
       def initialize(item, label, notes: [])
         @item = item
@@ -38,7 +38,7 @@ module SmartHealthChecksTestKit
       private
 
       def link_id_line
-        query = { expression: "repeat(item).where(linkId = '#{@item.link_id}')", resource: HOSTED_FORM }
+        query = { expression: "repeat(item).where(linkId = '#{@item.link_id}')", resource: "#{HOSTED_FORMS}/#{@item.form.root['id']}" }
                 .map { |name, value| "#{name}=#{ERB::Util.url_encode(value)}" }.join('&')
         "linkId: [`#{@item.link_id}`](#{FHIRPATH_LAB}?#{query}) (opens the item in FHIRPath Lab)"
       end
