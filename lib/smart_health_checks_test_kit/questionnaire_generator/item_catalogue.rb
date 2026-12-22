@@ -22,6 +22,10 @@ module SmartHealthChecksTestKit
         def groups = bindings.map(&:group).uniq
         def group = groups.last
         def earlier_group = groups[-2]
+        def health_check? = form.root['id'] == HEALTH_CHECK_ID
+
+        # The key of the item's hand-kept entries. Only the health check has any, even where forms share a linkId.
+        def override_id = (link_id if health_check?)
       end
 
       KINDS = {

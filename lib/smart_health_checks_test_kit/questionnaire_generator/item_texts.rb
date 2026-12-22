@@ -49,7 +49,7 @@ module SmartHealthChecksTestKit
 
       def check_names(texts)
         differences = texts.filter_map do |text|
-          listed = @names[text.item.link_id]
+          listed = @names[text.item.override_id]
           "#{text.item.link_id}: #{text.title.inspect}, listed as #{listed.inspect}" if listed && listed != text.title
         end
         raise "Questionnaire test titles differ from #{NAMES_FILE}:\n#{differences.join("\n")}" if differences.any?
@@ -57,7 +57,7 @@ module SmartHealthChecksTestKit
 
       def check_groups
         moved = @items.filter_map do |item|
-          listed = @listed_groups[item.link_id]
+          listed = @listed_groups[item.override_id]
           "#{item.link_id}: in the #{item.group.title} group, listed under #{listed}" if listed && listed != item.group.title
         end
         raise "Questionnaire items are in other groups than #{NAMES_FILE} lists:\n#{moved.join("\n")}" if moved.any?

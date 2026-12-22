@@ -7,16 +7,19 @@ require 'stringio'
 require 'tmpdir'
 require 'yaml'
 require_relative '../../lib/smart_health_checks_test_kit/populate_test'
+require_relative '../../lib/smart_health_checks_test_kit/questionnaire_generator/questionnaire_ids'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/latest_completed_health_check_search_test'
 require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/repeat_result_test'
 
 module QuestionnaireGeneratorSpec
   REPO_ROOT = File.expand_path('../..', __dir__)
   CONFIG_FILES = ['./config.basic.json', './config.040.json'].freeze
+  SECOND_FORM_BUNDLE = File.join(REPO_ROOT, 'spec/fixtures/second_form_bundle.json')
 
   # Runs the suite generation of `rake smart_health_checks:generate` into `output_dir`, without the custom
-  # generators when `custom` is false, and returns the generated v0.4.0 folder.
-  def self.generate_suite(output_dir, custom: true)
+  # generators when `custom` is false, and returns the generated v0.4.0 folder. `questionnaire_ids` replaces the kit's
+  # list; the IG then also holds the made-up second form.
+  def self.generate_suite(output_dir, custom: true, questionnaire_ids: nil)
     RSpec::Mocks.with_temporary_scope do
       Dir.chdir(REPO_ROOT) do
         keeper = InfernoSuiteGenerator::Generator::GeneratorConfigKeeper.new(CONFIG_FILES)
@@ -24,12 +27,21 @@ module QuestionnaireGeneratorSpec
         File.write(main_file, '')
         RSpec::Mocks.allow_message(keeper, :result_folder).and_return(output_dir)
         RSpec::Mocks.allow_message(keeper, :main_file_path).and_return(main_file)
-        RSpec::Mocks.allow_message(keeper, :custom_generators).and_return([]) unless custom
+        configure(keeper, custom, questionnaire_ids)
         RSpec::Mocks.allow_message(InfernoSuiteGenerator::Generator::GeneratorConfigKeeper, :new).and_return(keeper)
         quietly { InfernoSuiteGenerator::Generator.generate(CONFIG_FILES) }
       end
     end
     File.join(output_dir, 'v0.4.0')
+  end
+
+  def self.configure(keeper, custom, questionnaire_ids)
+    RSpec::Mocks.allow_message(keeper, :custom_generators).and_return([]) unless custom
+    return unless questionnaire_ids
+
+    RSpec::Mocks::ConstantMutator.stub('SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS', questionnaire_ids)
+    json_paths = [*keeper.extra_json_paths, SECOND_FORM_BUNDLE]
+    RSpec::Mocks.allow_message(keeper, :extra_json_paths).and_return(json_paths)
   end
 
   def self.quietly
@@ -50,12 +62,19 @@ module QuestionnaireGeneratorSpec
     }
   end
 
+  # Lists the second form first, as the health check's tests must not depend on its place in the list.
+  def self.generated_with_second_form
+    @generated_with_second_form ||= generate_suite(generated_folder_of_linked_kit,
+                                                   questionnaire_ids: %w[MadeUpSecondForm AboriginalTorresStraitIslanderHealthCheck])
+  end
+
   # The generated suite file requires the kit's own files by their place relative to the generated folder.
   def self.generated_folder_of_linked_kit
-    @linked_kit = File.realpath(Dir.mktmpdir('shc-with-generator'))
+    linked_kit = File.realpath(Dir.mktmpdir('shc-with-generator'))
+    (@linked_kits ||= []) << linked_kit
     kit_files = Dir.glob(File.join(REPO_ROOT, 'lib/smart_health_checks_test_kit/*'))
-    FileUtils.ln_s(kit_files.reject { |path| File.basename(path) == 'generated' }, @linked_kit)
-    File.join(@linked_kit, 'generated').tap { |folder| Dir.mkdir(folder) }
+    FileUtils.ln_s(kit_files.reject { |path| File.basename(path) == 'generated' }, linked_kit)
+    File.join(linked_kit, 'generated').tap { |folder| Dir.mkdir(folder) }
   end
 
   # The sub-groups, form item tests, search test and empty Form Items Summary of a generated suite.
@@ -68,8 +87,8 @@ module QuestionnaireGeneratorSpec
   end
 
   def self.remove_generated
-    FileUtils.rm_rf([@linked_kit, @generated && File.dirname(@generated[:without])].compact)
-    @generated = nil
+    FileUtils.rm_rf([*@linked_kits, @generated && File.dirname(@generated[:without])].compact)
+    @generated = @generated_with_second_form = @linked_kits = nil
   end
 end
 
@@ -131,6 +150,29 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       expect(questionnaires.tally).to eq(
         '- Questionnaire: Aboriginal and Torres Strait Islander Health Check \\(`http://www.health.gov.au/assessments/mbs/715`\\)' => 101
       )
+    end
+  end
+
+  context 'with a second form listed that shares a linkId and a label with the health check' do
+    let(:baseline) { YAML.load_file(File.join(QuestionnaireGeneratorSpec::REPO_ROOT, 'spec/fixtures/form_item_tests_baseline.yml')) }
+    let(:outline) { QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form) }
+    let(:form_item_tests) { outline['groups'].flat_map { |group| group['form_items'] } }
+
+    it "gives the second form's items their own tests, with its ID in the test id and file name and its item text in the title" do
+      expect(form_item_tests.select { |test| test['id'].include?('made_up_second_form') }).to eq(
+        [{ 'id' => 'smart_health_checks_v040_patient_form_item_made_up_second_form_has_no_permanent_home_test',
+           'title' => 'Can populate noFixedAddress (boolean) in Has no permanent home',
+           'file_name' => 'patient_form_item_made_up_second_form_has_no_permanent_home_test.rb' },
+         { 'id' => 'smart_health_checks_v040_patient_form_item_made_up_second_form_date_of_birth_test',
+           'title' => 'Can populate birthDate (date) in Date of birth',
+           'file_name' => 'patient_form_item_made_up_second_form_date_of_birth_test.rb' }]
+      )
+    end
+
+    it "keeps the ids, titles, file names and order of the health check's tests" do
+      health_check_tests = form_item_tests.reject { |test| test['id'].include?('made_up_second_form') }
+
+      expect(health_check_tests).to eq(baseline['groups'].flat_map { |group| group['form_items'] })
     end
   end
 

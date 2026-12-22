@@ -61,14 +61,19 @@ module SmartHealthChecksTestKit
 
       def in_list_order(texts)
         listed = YAML.load_file(ItemTexts::NAMES_FILE).values.flat_map(&:keys)
-        texts.each_with_index.sort_by { |text, index| [listed.index(text.item.link_id) || listed.size, index] }.map(&:first)
+        texts.each_with_index.sort_by { |text, index| [listed.index(text.item.override_id) || listed.size, index] }.map(&:first)
       end
 
       def add_item_test(text)
         item = text.item
-        content = TestFile::Content.new(name: "Form item #{text.label}", title: text.title, description: text.description,
+        content = TestFile::Content.new(name: test_name(text), title: text.title, description: text.description,
                                         call: ItemCall.new(item).call, optional: ItemOverrides::OPTIONAL.include?(item.link_id))
         add_test(item.group, content)
+      end
+
+      def test_name(text)
+        form_id = text.item.form.root['id'].underscore unless text.item.health_check?
+        ['Form item', form_id, text.label].compact.join(' ')
       end
 
       def add_test(group, content)
