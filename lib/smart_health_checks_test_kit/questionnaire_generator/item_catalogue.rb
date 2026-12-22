@@ -15,7 +15,8 @@ module SmartHealthChecksTestKit
 
       # `bindings` are in suite order, and the test goes in the group of the last one. `variables` are the FHIRPath
       # variables in scope, outermost first.
-      Item = Data.define(:form, :link_id, :text, :label, :ancestors, :kind, :expression, :variables, :bindings) do
+      Item = Data.define(:form, :link_id, :text, :label, :ancestors, :kind, :extension, :expression, :variables,
+                         :bindings) do
         def groups = bindings.map(&:group).uniq
         def group = groups.last
         def earlier_group = groups[-2]
@@ -74,8 +75,8 @@ module SmartHealthChecksTestKit
         form_items = form_items(source.form)
         Item.new(form: source.form, link_id:, text: use.text, label: form_items.label(link_id),
                  ancestors: form_items.titled_ancestors(link_id), kind: item_kind(link_id, pairs),
-                 expression: form_items.expression(link_id, use.extension), variables: form_items.variables(link_id),
-                 bindings: bindings(link_id, pairs))
+                 extension: use.extension, expression: form_items.expression(link_id, use.extension),
+                 variables: form_items.variables(link_id), bindings: bindings(link_id, pairs))
       end
 
       def form_items(form)

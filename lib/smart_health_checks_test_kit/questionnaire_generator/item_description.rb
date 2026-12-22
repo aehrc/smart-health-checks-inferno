@@ -47,7 +47,8 @@ module SmartHealthChecksTestKit
         ['**Where it is defined**',
          "- Questionnaire: #{@item.form.title} (`#{@item.form.url}`)",
          "- Path: #{path}",
-         "- linkId: `#{@item.link_id}`"]
+         "- linkId: `#{@item.link_id}`",
+         "- Defined by: the item's `#{@item.extension}` extension"]
       end
 
       # A group whose text is a sentence instructs the reader; it does not name a place in the form.

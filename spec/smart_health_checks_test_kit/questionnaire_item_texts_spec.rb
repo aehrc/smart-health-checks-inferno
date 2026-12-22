@@ -118,6 +118,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
       - Path: Examination > Weight > Last result value
       - linkId: `obs-weight-lastresult`
+      - Defined by: the item's `initialExpression` extension
     MARKDOWN
   end
 
@@ -195,6 +196,39 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
     end)
   end
 
+  it 'names the extension of the item that its test is based on' do
+    expect(texts).to all(satisfy do |text|
+      extension = defined_value(text.description, 'Defined by')[/\Athe item's `(\w+)` extension\z/, 1]
+      nodes = forms_holding(text.item.link_id).flat_map { |form| paths_to(text.item.link_id, form) }.map(&:last)
+      nodes.flat_map { |node| node['extension'].to_a }.any? { |own| own['url'].end_with?("/sdc-questionnaire-#{extension}") }
+    end)
+    expect(texts.map { |text| defined_value(text.description, 'Defined by') }.tally).to eq(
+      "the item's `initialExpression` extension" => 74, "the item's `calculatedExpression` extension" => 8,
+      "the item's `enableWhenExpression` extension" => 3, "the item's `templateExtract` extension" => 16
+    )
+  end
+
+  it 'says where an item of each extension is defined in four lines' do
+    questionnaire = '- Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)'
+
+    expect(definition_lines(description('01418489-1ec4-4c3b-b96a-7c14c3e21cfe'))).to eq(
+      [questionnaire, '- Path: About the health check > Date of last completed health check',
+       '- linkId: `01418489-1ec4-4c3b-b96a-7c14c3e21cfe`', "- Defined by: the item's `initialExpression` extension"]
+    )
+    expect(definition_lines(description('obs-bmi-newresult'))).to eq(
+      [questionnaire, '- Path: Examination > BMI (calculated) > New result',
+       '- linkId: `obs-bmi-newresult`', "- Defined by: the item's `calculatedExpression` extension"]
+    )
+    expect(definition_lines(description('96dc7c22-d003-459c-8a56-f6cd182fc077'))).to eq(
+      [questionnaire, '- Path: Substance use, including tobacco > Smoking > Quit status',
+       '- linkId: `96dc7c22-d003-459c-8a56-f6cd182fc077`', "- Defined by: the item's `enableWhenExpression` extension"]
+    )
+    expect(definition_lines(description('allergysummary'))).to eq(
+      [questionnaire, '- Path: Allergies/adverse reactions > Adverse reaction risk summary > Recorded adverse reaction risks',
+       '- linkId: `allergysummary`', "- Defined by: the item's `templateExtract` extension"]
+    )
+  end
+
   it 'holds the FHIRPath expression of every item the form fills or shows in a code block' do
     reading_texts = texts.select { |text| %i[populate calculate show].include?(text.item.kind) }
 
@@ -212,7 +246,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       [text.item.link_id, text.description.split(/^```$.*?^```$/m).join.lines.count { |line| line.match?(/\S/) }]
     end
 
-    expect(prose_lines.values.max).to be <= 9
+    expect(prose_lines.values.max).to be <= 10
   end
 
   it 'says an older result can pass only where the form reads the latest of a sorted search' do
@@ -267,6 +301,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemTexts do
       - Questionnaire: Aboriginal and Torres Strait Islander Health Check (`http://www.health.gov.au/assessments/mbs/715`)
       - Path: Examination > Weight > New result
       - linkId: `obs-weight-newresult`
+      - Defined by: the item's `templateExtract` extension
     MARKDOWN
     expect(description('allergysummary')).to include(
       "This test repeats the result of this group's FHIRPath Patch test. The patch that test sends is a sample from the " \
