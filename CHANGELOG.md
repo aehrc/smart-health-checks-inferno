@@ -15,3 +15,4 @@
 - The 15 groups that hold form item tests now show two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. The parent group keeps the only run button, and running it runs both sub-groups.
 - Test ids in those groups gain a sub-group segment, `fhir_api` or `form_items`. Update any saved links or scripts that use the old ids. The Form Items Summary still lists all 101 form item tests, with numbers that include the `Form items` sub-group.
 - Create and update form item tests repeat the result of the matching create or update test in the `FHIR API` sub-group.
+- `bundle exec rake smart_health_checks:generate` (also run by `make generate`) builds only the WIP forms suite, `generated/v0.4.0-wip-forms`, from `config.040-wip-forms.json`. It no longer rewrites the frozen `generated/v0.4.0` suite, and `config.040.json` stays as the record of how that suite was built.
