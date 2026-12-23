@@ -13,6 +13,11 @@ RSpec.describe 'The v0.4.0 and v0.4.0-wip-forms suites in one kit' do
   def ids(suite) = suite.all_descendants.map { |runnable| runnable.id.to_s }
   def own_ids(suite) = ids(suite).map { |id| id.split('-').last }
 
+  def profiles_with(suite, test_module)
+    profile_groups = suite.all_descendants.select { |runnable| runnable < Inferno::Entities::TestGroup && runnable.respond_to?(:metadata) }
+    profile_groups.select { |group| group.all_descendants.any? { |test| test.include?(test_module) } }.map { |group| group.metadata.profile_url }
+  end
+
   it 'keep the group and test IDs and titles of the v0.4.0 suite, in order, equal to the baseline' do
     baseline = YAML.load_file(File.expand_path('../fixtures/current_suite_outline_baseline.yml', __dir__))
     outline = current_suite.all_descendants.map { |runnable| { 'id' => runnable.id.to_s, 'title' => runnable.title } }
@@ -38,5 +43,28 @@ RSpec.describe 'The v0.4.0 and v0.4.0-wip-forms suites in one kit' do
     expect(own_ids(wip_suite)).to include('smart_health_checks_form_items_summary')
     expect(own_ids(wip_suite).grep(/_latest_completed_/))
       .to eq(%w[smart_health_checks_v040_wip_forms_questionnaire_response_latest_completed_health_check_search_test])
+  end
+
+  %w[Create Update Patch Read Validation].each do |interaction|
+    it "have #{interaction.downcase} tests for the same profiles" do
+      test_module = InfernoSuiteGenerator.const_get("#{interaction}Test")
+      current_profiles = profiles_with(current_suite, test_module)
+
+      expect(current_profiles).not_to be_empty
+      expect(profiles_with(wip_suite, test_module)).to match_array(current_profiles)
+    end
+  end
+
+  it 'search in the WIP suite only for SHALL requirements, besides the completed-response search of the form' do
+    searches, other_searches = wip_suite.all_descendants.select { |runnable| runnable.id.to_s.end_with?('_search_test') }
+                                        .partition { |test| test.include?(InfernoSuiteGenerator::SearchTest) }
+    expectations = searches.to_h do |test|
+      required = test.metadata.searches.find { |search| search[:names].sort == test.properties.search_param_names.sort }
+      [test.id, required&.fetch(:expectation)]
+    end
+
+    expect(expectations).not_to be_empty
+    expect(expectations.reject { |_id, expectation| expectation == 'SHALL' }).to be_empty
+    expect(other_searches.map(&:id)).to contain_exactly(end_with('_latest_completed_health_check_search_test'))
   end
 end
