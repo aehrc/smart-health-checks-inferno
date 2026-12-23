@@ -79,10 +79,10 @@ module QuestionnaireGeneratorSpec
     File.join(linked_kit, 'generated').tap { |folder| Dir.mkdir(folder) }
   end
 
-  # The sub-groups, form item tests, search test and empty Form Items Summary of a suite generated for `questionnaire_ids`.
-  def self.outline(suite_dir, questionnaire_ids = %w[AboriginalTorresStraitIslanderHealthCheck])
+  # The sub-groups, form item tests, search test and empty Form Items Summary of the generated suite in `suite_dir`.
+  def self.outline(suite_dir)
     output, errors, status = Open3.capture3({ 'APP_ENV' => 'test' }, 'bundle', 'exec', 'ruby',
-                                            'spec/support/generated_suite_outline.rb', suite_dir, *questionnaire_ids, chdir: REPO_ROOT)
+                                            'spec/support/generated_suite_outline.rb', suite_dir, chdir: REPO_ROOT)
     raise errors unless status.success?
 
     YAML.safe_load(output)
@@ -174,7 +174,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
   context 'with a second form listed that shares a linkId and a label with the health check' do
     let(:baseline) { YAML.load_file(File.join(QuestionnaireGeneratorSpec::REPO_ROOT, 'spec/fixtures/form_item_tests_baseline.yml')) }
-    let(:outline) { QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form, QuestionnaireGeneratorSpec::SECOND_FORM_FIRST) }
+    let(:outline) { QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form) }
     let(:form_item_tests) { outline['groups'].flat_map { |group| group['form_items'] } }
 
     it "gives the second form's items their own tests, with its ID in the test id and file name and its item text in the title" do
@@ -232,7 +232,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
     it 'puts and numbers the health check first when the list does' do
       listed = %w[AboriginalTorresStraitIslanderHealthCheck MadeUpSecondForm]
-      outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed), listed)
+      outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed))
       patient = outline['groups'].find { |group| group['id'] == 'smart_health_checks_v040_wip_forms_patient' }
 
       expect(patient['forms'].map { |form| form['id'] }).to eq(

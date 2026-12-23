@@ -49,13 +49,13 @@ module SmartHealthChecksTestKit
       end
 
       def listed_forms(items)
-        items.map(&:form).uniq.sort_by { |form| QUESTIONNAIRE_IDS.index(form.root['id']) }
+        items.map(&:form).uniq.sort_by { |form| QuestionnaireGenerator.questionnaire_ids.index(form.root['id']) }
       end
 
       def in_list_order(texts)
         listed = YAML.load_file(ItemTexts::NAMES_FILE).values.flat_map(&:keys)
         texts.each_with_index.sort_by do |text, index|
-          [QUESTIONNAIRE_IDS.index(text.item.form.root['id']), listed.index(text.item.override_id) || listed.size, index]
+          [QuestionnaireGenerator.questionnaire_ids.index(text.item.form.root['id']), listed.index(text.item.override_id) || listed.size, index]
         end.map(&:first)
       end
 

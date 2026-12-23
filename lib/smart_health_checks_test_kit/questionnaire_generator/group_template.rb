@@ -19,12 +19,12 @@ module SmartHealthChecksTestKit
 
       def sub_groups
         form_item_ids, api_ids = test_id_list.partition { |id| form(id) }
-        forms = QUESTIONNAIRE_IDS.one? ? [] : form_sub_groups(form_item_ids)
+        forms = QuestionnaireGenerator.questionnaire_ids.one? ? [] : form_sub_groups(form_item_ids)
         [
           { id: 'fhir_api', title: 'FHIR API', test_ids: api_ids, forms: [],
             description: 'Tests that send requests to the server and check the responses.' },
           { id: 'form_items', title: 'Form items', test_ids: forms.any? ? [] : form_item_ids, forms:,
-            description: form_items_description(health_check: QUESTIONNAIRE_IDS == [HEALTH_CHECK_ID]) }
+            description: form_items_description(health_check: QuestionnaireGenerator.questionnaire_ids == [HEALTH_CHECK_ID]) }
         ]
       end
 
@@ -33,6 +33,7 @@ module SmartHealthChecksTestKit
       def form_sub_groups(form_item_ids)
         form_item_ids.group_by { |id| form(id) }.map do |form, test_ids|
           { id: QuestionnaireGenerator.form_sub_group_id(form.root['id']), title: form.title, test_ids:,
+            position: QuestionnaireGenerator.questionnaire_ids.index(form.root['id']),
             description: form_items_description(health_check: form.root['id'] == HEALTH_CHECK_ID) }
         end
       end

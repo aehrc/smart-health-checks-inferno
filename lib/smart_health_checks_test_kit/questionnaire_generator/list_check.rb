@@ -12,6 +12,7 @@ module SmartHealthChecksTestKit
       end.freeze
 
       def initialize(ig_resources)
+        @ids = QuestionnaireGenerator.questionnaire_ids
         @forms = ig_resources.get_resources_by_type('Questionnaire').to_h { |form| [form.id, form] }
       end
 
@@ -24,22 +25,22 @@ module SmartHealthChecksTestKit
       private
 
       def check_ids
-        raise 'QUESTIONNAIRE_IDS is empty: list at least one Questionnaire ID' if QUESTIONNAIRE_IDS.empty?
+        raise 'QUESTIONNAIRE_IDS is empty: list at least one Questionnaire ID' if @ids.empty?
 
-        repeated = QUESTIONNAIRE_IDS.tally.select { |_id, count| count > 1 }.keys
+        repeated = @ids.tally.select { |_id, count| count > 1 }.keys
         raise "QUESTIONNAIRE_IDS repeats #{repeated.join(', ')}" if repeated.any?
 
-        missing = QUESTIONNAIRE_IDS - @forms.keys
+        missing = @ids - @forms.keys
         raise "The IG package holds no Questionnaire with the listed ID #{missing.join(', ')}" if missing.any?
       end
 
       def check_assembled
-        unassembled = QUESTIONNAIRE_IDS.find { |id| extension_urls(@forms[id]).intersect?(UNASSEMBLED_URLS) }
+        unassembled = @ids.find { |id| extension_urls(@forms[id]).intersect?(UNASSEMBLED_URLS) }
         raise "Questionnaire #{unassembled} must be assembled first: list the assembled form instead" if unassembled
       end
 
       def check_urls
-        QUESTIONNAIRE_IDS.group_by { |id| @forms[id].url }.each do |url, ids|
+        @ids.group_by { |id| @forms[id].url }.each do |url, ids|
           raise "Listed Questionnaires #{ids.join(', ')} share the canonical URL #{url}" if url && ids.size > 1
         end
       end

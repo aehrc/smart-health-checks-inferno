@@ -20,14 +20,15 @@ The test suite validates resource conformance, search capabilities, and referenc
 
 ## Test suites
 
-The kit has two suites, which run in the same server. Pick one from the list when you start a session.
+The kit has three suites, which run in the same server. Pick one from the list when you start a session.
 
 | Suite | ID | What it holds |
 |---|---|---|
 | `Smart Health Checks v0.4.0` | `smart_health_checks_v040` | The current suite. It has no form item tests. |
 | `Smart Health Checks v0.4.0-wip-forms` | `smart_health_checks_v040_wip_forms` | Work in progress: the form item tests and the Form Items Summary, next to the API tests. Its search tests cover SHALL requirements only. |
+| `Smart Health Checks v0.4.0-wip-multi-forms` | `smart_health_checks_v040_wip_multi_forms` | Work in progress: the WIP forms suite generated for two forms, to show how a suite looks with [several forms](#add-a-form). The second form, `MadeUpSecondForm`, is a made-up test form with two tested items. It is not part of the IG, and the linkId links in its tests' descriptions do not open. |
 
-Until the WIP suite is [generated and committed](#generating-test-files), the server lists only the current suite.
+Until the WIP suites are [generated and committed](#generating-test-files), the server lists only the current suite.
 
 ## Questionnaire item tests
 
@@ -77,14 +78,16 @@ The tests are generated. To change them, edit `lib/smart_health_checks_test_kit/
 
 ### Add a form
 
-The suite has form item tests only for the Questionnaires whose resource IDs are in `QUESTIONNAIRE_IDS`, in `lib/smart_health_checks_test_kit/questionnaire_generator/questionnaire_ids.rb`. The list holds one form, `AboriginalTorresStraitIslanderHealthCheck`. Other Questionnaires in the IG package get no tests.
+A suite has form item tests only for the Questionnaires whose resource IDs are in its list. The list is `configs.generic.questionnaire_ids` in the suite's config file. A config without that key, such as `config.040-wip-forms.json`, uses `QUESTIONNAIRE_IDS` in `lib/smart_health_checks_test_kit/questionnaire_generator/questionnaire_ids.rb`, which holds one form, `AboriginalTorresStraitIslanderHealthCheck`. Other Questionnaires in the IG package get no tests.
 
-A form you add must be in the IG package, already assembled, and have a canonical URL that no other listed form has.
+`config.040-wip-multi-forms.json` is an example with two forms. It lists the health check and `MadeUpSecondForm`, and adds the file that holds the made-up form, `spec/fixtures/second_form_bundle.json`, to `suite.extra_json_paths`.
 
-1. Add the form's resource ID to `QUESTIONNAIRE_IDS`. The order of the list is the order of the forms in the suite. Keep the health check in the list, because generation stops without it.
-2. Commit or stash your work under `lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms/`. The next step rewrites that folder, and leaves it partly rewritten if it stops with an error.
-3. Run `bundle exec rake smart_health_checks:generate`. The Form Items Summary reads the list when it runs, so a list edited without this step does not match the suite.
-4. Update the specs that expect the health check to be the only listed form, such as `spec/smart_health_checks_test_kit/questionnaire_item_catalogue_spec.rb`.
+A form you add must be in the IG package or in a file listed in `suite.extra_json_paths`, already assembled, and have a canonical URL that no other listed form has.
+
+1. Add the form's resource ID to the suite's list. In a config file, list the health check there too, because the key replaces `QUESTIONNAIRE_IDS`. The order of the list is the order of the forms in the suite. Keep the health check in the list, because generation stops without it.
+2. Commit or stash your work under the suite's folder in `lib/smart_health_checks_test_kit/generated/`. The next step rewrites that folder, and leaves it partly rewritten if it stops with an error.
+3. Run `bundle exec rake smart_health_checks:generate`.
+4. If you changed `QUESTIONNAIRE_IDS`, update the specs that expect the health check to be the only form in it, such as `spec/smart_health_checks_test_kit/questionnaire_item_catalogue_spec.rb`.
 
 Generation stops with an error that names the form when its ID is repeated or not in the package, when it must be assembled first, when it shares a canonical URL with another listed form, or when none of its items gives a test. It also stops, and names the item, when an item cannot be turned into a test. To discard a partly rewritten suite, run `git restore lib/smart_health_checks_test_kit/generated` and delete the untracked files that `git status` shows there.
 
@@ -209,7 +212,7 @@ To generate or regenerate test files from the implementation guide (for local de
 make generate_local
 ```
 
-`make generate` and `bundle exec rake smart_health_checks:generate` build only the WIP suite, from `config.040-wip-forms.json`, into `lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms`. They also add the suite's `require_relative` line to `lib/smart_health_checks_test_kit.rb`. Commit the folder and that line together.
+`make generate` and `bundle exec rake smart_health_checks:generate` build only the two WIP suites: `config.040-wip-forms.json` gives `lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms`, and `config.040-wip-multi-forms.json` gives `generated/v0.4.0-wip-multi-forms`. They also add each suite's `require_relative` line to `lib/smart_health_checks_test_kit.rb`. Commit the folders and those lines together.
 
 The current suite, `lib/smart_health_checks_test_kit/generated/v0.4.0`, is frozen as on `main`: generation does not rewrite it. `config.040.json` stays as the record of how it was built.
 
@@ -234,7 +237,7 @@ To automatically fix code style issues:
 make rubocop-fix
 ```
 
-RuboCop also checks `lib/smart_health_checks_test_kit/generated/`, and `make generate` ends with `rubocop -A` on `lib/smart_health_checks_test_kit/`. Fix style issues in hand-written code only: edits under `generated/v0.4.0-wip-forms` are lost on the next regeneration, and `generated/v0.4.0` must stay as on `main`.
+RuboCop also checks `lib/smart_health_checks_test_kit/generated/`, and `make generate` ends with `rubocop -A` on `lib/smart_health_checks_test_kit/`. Fix style issues in hand-written code only: edits under `generated/v0.4.0-wip-forms` and `generated/v0.4.0-wip-multi-forms` are lost on the next regeneration, and `generated/v0.4.0` must stay as on `main`.
 
 ### Building an IG Package from Source
 

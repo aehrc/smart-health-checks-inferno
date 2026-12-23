@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative '../questionnaire_generator/questionnaire_ids'
-
 module SmartHealthChecksTestKit
   # A Markdown checklist of a suite's form item tests, one part per listed form, from their latest results in a session.
   class FormItemsChecklist
@@ -25,7 +23,7 @@ module SmartHealthChecksTestKit
     end
 
     def to_s
-      return [totals(items), legend, *tables(items)].join("\n\n") if QuestionnaireGenerator::QUESTIONNAIRE_IDS.one?
+      return [totals(items), legend, *tables(items)].join("\n\n") unless several_forms?
 
       parts = items_by_form.flat_map { |form_items| ["### #{form_items.first.group.title}", totals(form_items), *tables(form_items)] }
       [legend, *parts].join("\n\n")
@@ -41,11 +39,11 @@ module SmartHealthChecksTestKit
       end
     end
 
+    # The generator gives each form's sub-group its place in the suite's Questionnaire list, when it lists several.
+    def several_forms? = items.any? { |item| item.group.respond_to?(:form_position) }
+
     def items_by_form
-      in_list_order = QuestionnaireGenerator::QUESTIONNAIRE_IDS.map { |id| QuestionnaireGenerator.form_sub_group_id(id) }
-      items.group_by { |item| item.group.id.to_s.split('-').last }
-           .sort_by { |sub_group_id, _items| in_list_order.index(sub_group_id) || in_list_order.size }
-           .map(&:last)
+      items.group_by { |item| item.group.form_position }.sort.map(&:last)
     end
 
     def tests_in(runnable)

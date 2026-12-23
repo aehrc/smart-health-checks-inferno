@@ -28,11 +28,7 @@ module SmartHealthChecksTestKit
         def override_id = (link_id if health_check?)
       end
 
-      KINDS = {
-        'initialExpression' => :populate,
-        'calculatedExpression' => :populate,
-        'enableWhenExpression' => :show
-      }.freeze
+      KINDS = { 'initialExpression' => :populate, 'calculatedExpression' => :populate, 'enableWhenExpression' => :show }.freeze
       # Health check items whose answer the form computes from several values, like a BMI or a ratio, rather than takes from
       # one: their expressions are initial or calculated ones like any other.
       CALCULATED = %w[obs-bmi-lastresult obs-bmi-newresult cvdrisk-totalhdlratio].freeze
@@ -40,16 +36,17 @@ module SmartHealthChecksTestKit
 
       def initialize(ig_resources:, groups:)
         @groups = groups
-        @sources = InfernoSuiteGenerator::QuestionnaireUsage.sources(ig_resources:, groups:)
-                                                            .select { |source| QUESTIONNAIRE_IDS.include?(source.form.root['id']) }
-        @sources += lab_sources(ig_resources)
+        @listed_ids = QuestionnaireGenerator.questionnaire_ids
+        sources = InfernoSuiteGenerator::QuestionnaireUsage.sources(ig_resources:, groups:)
+                                                           .select { |source| @listed_ids.include?(source.form.root['id']) }
+        @sources = sources + lab_sources(ig_resources, sources)
         @forms = {}
       end
 
       def items
         items = tested_uses.group_by { |source, use| [source.form, use.link_id] }
                            .map { |(_form, link_id), pairs| item(link_id, pairs) }
-        untested = QUESTIONNAIRE_IDS - items.map { |item| item.form.root['id'] }
+        untested = @listed_ids - items.map { |item| item.form.root['id'] }
         raise "Questionnaire #{untested.join(', ')} gives no form item test" if untested.any?
 
         items
@@ -57,9 +54,9 @@ module SmartHealthChecksTestKit
 
       private
 
-      def lab_sources(ig_resources)
+      def lab_sources(ig_resources, sources)
         matcher = LabMatcher.new(@groups)
-        @sources.map(&:form).uniq.flat_map do |form|
+        sources.map(&:form).uniq.flat_map do |form|
           InfernoSuiteGenerator::QuestionnaireUsage::Query.in(form, matcher, ig_resources)
         end
       end

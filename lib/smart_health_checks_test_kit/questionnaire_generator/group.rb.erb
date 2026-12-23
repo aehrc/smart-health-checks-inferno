@@ -32,7 +32,10 @@ module <%= suite_module_name %>
         group do
           id :<%= form[:id] %>
           title <%= form[:title].inspect %>
-          description '<%= form[:description] %>'<% form[:test_ids].each do |id| %>
+          description '<%= form[:description] %>'
+
+          def self.form_position = <%= form[:position] %>
+<% form[:test_ids].each do |id| %>
           test from: :<%= id %><% end %>
         end<% end %>
       end

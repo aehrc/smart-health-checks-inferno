@@ -66,6 +66,7 @@ module FormItemsSummarySpec
       group do
         id :form_items_aboriginal_torres_strait_islander_health_check
         title 'Health Check'
+        def self.form_position = 1
 
         test do
           id :weight_form_item_last_result_test
@@ -82,6 +83,7 @@ module FormItemsSummarySpec
       group do
         id :form_items_made_up_second_form
         title 'Made-up Second Form'
+        def self.form_position = 0
 
         test do
           id :patient_form_item_made_up_second_form_name_test
@@ -93,6 +95,7 @@ module FormItemsSummarySpec
       group do
         id :form_items_aboriginal_torres_strait_islander_health_check
         title 'Health Check'
+        def self.form_position = 1
 
         test do
           id :patient_form_item_name_test
@@ -191,11 +194,6 @@ RSpec.describe SmartHealthChecksTestKit::FormItemsSummaryGroup do
 
   context 'with two forms listed' do
     let(:suite) { FormItemsSummarySpec::TwoFormSuite }
-
-    before do
-      stub_const('SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS',
-                 %w[MadeUpSecondForm AboriginalTorresStraitIslanderHealthCheck])
-    end
 
     it 'shows the legend once, then the totals and tables of each form under its title, in list order' do
       suite.groups.first(2).each { |group| run_group(group) }
