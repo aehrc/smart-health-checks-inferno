@@ -30,4 +30,13 @@ RSpec.describe 'The v0.4.0 and v0.4.0-wip-forms suites in one kit' do
     expect(ids(current_suite) & ids(wip_suite)).to be_empty
     expect(own_ids(current_suite) & own_ids(wip_suite)).to match_array(shared_ids.grep(/teardown/))
   end
+
+  it 'give the WIP suite the form item tests, the Form Items Summary and one completed-response search, for the health check only' do
+    expect(SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS).to eq(%w[AboriginalTorresStraitIslanderHealthCheck])
+
+    expect(own_ids(wip_suite).grep(/_form_item_/).size).to eq(101)
+    expect(own_ids(wip_suite)).to include('smart_health_checks_form_items_summary')
+    expect(own_ids(wip_suite).grep(/_latest_completed_/))
+      .to eq(%w[smart_health_checks_v040_wip_forms_questionnaire_response_latest_completed_health_check_search_test])
+  end
 end
