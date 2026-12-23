@@ -18,9 +18,20 @@ Smart Health Checks Inferno is designed to validate FHIR servers that implement 
 
 The test suite validates resource conformance, search capabilities, and reference resolution according to the implementation guide specifications.
 
+## Test suites
+
+The kit has two suites, which run in the same server. Pick one from the list when you start a session.
+
+| Suite | ID | What it holds |
+|---|---|---|
+| `Smart Health Checks v0.4.0` | `smart_health_checks_v040` | The current suite. It has no form item tests. |
+| `Smart Health Checks v0.4.0-wip-forms` | `smart_health_checks_v040_wip_forms` | Work in progress: the form item tests and the Form Items Summary, next to the API tests. Its search tests cover SHALL requirements only. |
+
+Until the WIP suite is [generated and committed](#generating-test-files), the server lists only the current suite.
+
 ## Questionnaire item tests
 
-The v0.4.0 suite also checks whether your server's data can fill or show items of the MBS 715 health check form (`http://www.health.gov.au/assessments/mbs/715`), and whether the server can create or update the kinds of resource the form writes back. There are 101 of these tests, one for each form item listed in `lib/smart_health_checks_test_kit/questionnaire_generator/test_names.yml`; the form's other items have no test. A test's title names the form item and the FHIR elements behind it, for example `Can populate value (Quantity) in Weight > Last result value`. The `Can create` and `Can update` titles name a resource instead of elements, for example `Can create Body Weight from Weight > New result`.
+The WIP suite, `Smart Health Checks v0.4.0-wip-forms`, also checks whether your server's data can fill or show items of the MBS 715 health check form (`http://www.health.gov.au/assessments/mbs/715`), and whether the server can create or update the kinds of resource the form writes back. There are 101 of these tests, one for each form item listed in `lib/smart_health_checks_test_kit/questionnaire_generator/test_names.yml`; the form's other items have no test. A test's title names the form item and the FHIR elements behind it, for example `Can populate value (Quantity) in Weight > Last result value`. The `Can create` and `Can update` titles name a resource instead of elements, for example `Can create Body Weight from Weight > New result`.
 
 Each test sits under the group of the resource it reads, creates or updates. A group with form item tests has two sub-groups: `FHIR API`, which holds the tests that send requests, and `Form items`, which holds the form item tests. Only the parent group has a run button, and it runs both sub-groups. The suite covers one form; `Form items` is split further when it covers several, see [Add a form](#add-a-form).
 
@@ -71,7 +82,7 @@ The suite has form item tests only for the Questionnaires whose resource IDs are
 A form you add must be in the IG package, already assembled, and have a canonical URL that no other listed form has.
 
 1. Add the form's resource ID to `QUESTIONNAIRE_IDS`. The order of the list is the order of the forms in the suite. Keep the health check in the list, because generation stops without it.
-2. Commit or stash your work under `lib/smart_health_checks_test_kit/generated/`. The next step rewrites that folder, and leaves it partly rewritten if it stops with an error.
+2. Commit or stash your work under `lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms/`. The next step rewrites that folder, and leaves it partly rewritten if it stops with an error.
 3. Run `bundle exec rake smart_health_checks:generate`. The Form Items Summary reads the list when it runs, so a list edited without this step does not match the suite.
 4. Update the specs that expect the health check to be the only listed form, such as `spec/smart_health_checks_test_kit/questionnaire_item_catalogue_spec.rb`.
 
@@ -198,6 +209,10 @@ To generate or regenerate test files from the implementation guide (for local de
 make generate_local
 ```
 
+`make generate` and `bundle exec rake smart_health_checks:generate` build only the WIP suite, from `config.040-wip-forms.json`, into `lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms`. They also add the suite's `require_relative` line to `lib/smart_health_checks_test_kit.rb`. Commit the folder and that line together.
+
+The current suite, `lib/smart_health_checks_test_kit/generated/v0.4.0`, is frozen as on `main`: generation does not rewrite it. `config.040.json` stays as the record of how it was built.
+
 Note: The Docker-based target `make generate` is intended for maintainers and may rely on internal tooling. For most contributors, use `make generate_local`.
 
 ### Running Tests
@@ -219,7 +234,7 @@ To automatically fix code style issues:
 make rubocop-fix
 ```
 
-RuboCop excludes `lib/smart_health_checks_test_kit/generated/`, which `make generate` rewrites on every run. Fix style issues in hand-written code only. Edits under `generated/` are lost on the next regeneration, and `make generate` no longer autocorrects those files.
+RuboCop also checks `lib/smart_health_checks_test_kit/generated/`, and `make generate` ends with `rubocop -A` on `lib/smart_health_checks_test_kit/`. Fix style issues in hand-written code only: edits under `generated/v0.4.0-wip-forms` are lost on the next regeneration, and `generated/v0.4.0` must stay as on `main`.
 
 ### Building an IG Package from Source
 
@@ -265,7 +280,7 @@ At runtime, the terminology server URL is also configurable via the `TX_SERVER_U
 ## Project Structure
 
 - `lib/smart_health_checks_test_kit/`: Main test kit code
-  - `generated/`: Generated test files based on the implementation guide
+  - `generated/`: Generated test files based on the implementation guide, one folder per suite
   - `igs/`: Implementation Guide packages and related files used by the validator
   - `questionnaire_generator/`: Generator of the questionnaire item tests, run during generation
   - `populate_test.rb`, `questionnaire_tests/`: Run-time code the generated questionnaire item tests call
@@ -371,7 +386,7 @@ transaction bundle on startup via the `BOX_INIT_BUNDLE` env var (see `env/aidbox
 ```
 ### Delete any previously generated files
 
-Under `lib\smart_health_checks_test_kit\generated`, delete the files that were created in previous sessions.
+Under `lib\smart_health_checks_test_kit\generated`, delete the files that were created in previous sessions. Keep the `v0.4.0` folder: that suite is frozen, and generation does not create it again.
 
 ### Perform cleanup and generate resouces 
 
