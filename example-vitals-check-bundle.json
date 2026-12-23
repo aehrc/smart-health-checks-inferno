@@ -1,0 +1,245 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Questionnaire",
+        "id": "ExampleVitalsCheck",
+        "url": "https://example.org/fhir/Questionnaire/example-vitals-check",
+        "title": "Example Vitals Check",
+        "description": "An example form that is not part of the Smart Health Checks IG. It shows how the suite presents a second Questionnaire, whose items read the same data as health check items under their own names.",
+        "status": "draft",
+        "extension": [
+          {
+            "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-launchContext",
+            "extension": [
+              {
+                "url": "name",
+                "valueCoding": {
+                  "system": "http://hl7.org/fhir/uv/sdc/CodeSystem/launchContext",
+                  "code": "patient"
+                }
+              },
+              {
+                "url": "type",
+                "valueCode": "Patient"
+              }
+            ]
+          },
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/variable",
+            "valueExpression": {
+              "name": "ObsBodyWeight",
+              "language": "application/x-fhir-query",
+              "expression": "Observation?code=29463-7&_sort=-date&patient={{%patient.id}}"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/variable",
+            "valueExpression": {
+              "name": "ObsBodyWeightLatest",
+              "language": "text/fhirpath",
+              "expression": "%ObsBodyWeight.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/variable",
+            "valueExpression": {
+              "name": "ObsBodyHeight",
+              "language": "application/x-fhir-query",
+              "expression": "Observation?code=8302-2&_sort=-date&patient={{%patient.id}}"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/variable",
+            "valueExpression": {
+              "name": "ObsBodyHeightLatest",
+              "language": "text/fhirpath",
+              "expression": "%ObsBodyHeight.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/variable",
+            "valueExpression": {
+              "name": "ObsHeartRate",
+              "language": "application/x-fhir-query",
+              "expression": "Observation?code=8867-4&_sort=-date&patient={{%patient.id}}"
+            }
+          },
+          {
+            "url": "http://hl7.org/fhir/StructureDefinition/variable",
+            "valueExpression": {
+              "name": "ObsHeartRateLatest",
+              "language": "text/fhirpath",
+              "expression": "%ObsHeartRate.entry.resource.where(status = 'final' or status = 'amended' or status = 'corrected').first()"
+            }
+          }
+        ],
+        "item": [
+          {
+            "linkId": "patient",
+            "text": "Patient",
+            "type": "group",
+            "item": [
+              {
+                "linkId": "patient-name",
+                "text": "Full name",
+                "type": "string",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "(%patient.name.where(use='official').select((family | (given | prefix).join(' ')).join(', ').where($this != '') | text) | %patient.name.select((family | (given | prefix).join(' ')).join(', ').where($this != '') | text)).first()"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "patient-birth-date",
+                "text": "Birth date",
+                "type": "date",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%patient.birthDate"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "patient-gender",
+                "text": "Gender",
+                "type": "string",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%patient.gender"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "patient-mobile",
+                "text": "Mobile number",
+                "type": "string",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%patient.telecom.where(system = 'phone' and use = 'mobile').value"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "linkId": "measurements",
+            "text": "Latest measurements",
+            "type": "group",
+            "item": [
+              {
+                "linkId": "weight-value",
+                "text": "Weight",
+                "type": "decimal",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%ObsBodyWeightLatest.value.where(exists(system='http://unitsofmeasure.org' and code='kg')).value"
+                    }
+                  },
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit",
+                    "valueCoding": {
+                      "system": "http://unitsofmeasure.org",
+                      "code": "kg"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "weight-date",
+                "text": "Weight measured on",
+                "type": "date",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%ObsBodyWeightLatest.effective.toString().substring(0,10).toDate()"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "height-value",
+                "text": "Height",
+                "type": "decimal",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%ObsBodyHeightLatest.value.where(exists(system='http://unitsofmeasure.org' and code='cm')).value"
+                    }
+                  },
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit",
+                    "valueCoding": {
+                      "system": "http://unitsofmeasure.org",
+                      "code": "cm"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "height-date",
+                "text": "Height measured on",
+                "type": "date",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%ObsBodyHeightLatest.effective.toString().substring(0,10).toDate()"
+                    }
+                  }
+                ]
+              },
+              {
+                "linkId": "heart-rate-value",
+                "text": "Heart rate",
+                "type": "integer",
+                "extension": [
+                  {
+                    "url": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-initialExpression",
+                    "valueExpression": {
+                      "language": "text/fhirpath",
+                      "expression": "%ObsHeartRateLatest.value.where(exists(system='http://unitsofmeasure.org' and code='/min')).value"
+                    }
+                  },
+                  {
+                    "url": "http://hl7.org/fhir/StructureDefinition/questionnaire-unit",
+                    "valueCoding": {
+                      "system": "http://unitsofmeasure.org",
+                      "code": "/min"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -9,23 +9,23 @@ RSpec.describe 'The v0.4.0-wip-multi-forms suite' do
 
   it 'holds a sub-group per form, the health check first, as its config lists them' do
     expect(form_groups.map { |group| [group.form_position, group.title] }.uniq).to eq(
-      [[0, 'Aboriginal and Torres Strait Islander Health Check'], [1, 'Made-up Second Form']]
+      [[0, 'Aboriginal and Torres Strait Islander Health Check'], [1, 'Example Vitals Check']]
     )
   end
 
-  it 'holds the health check tests of the WIP forms suite, and the tests and search of the made-up form' do
-    health_check_tests, made_up_tests = own_ids(suite).grep(/_form_item_/).partition { |id| !id.include?('made_up_second_form') }
+  it 'holds the health check tests of the WIP forms suite, and the tests and search of the example form' do
+    health_check_tests, example_tests = own_ids(suite).grep(/_form_item_/).partition { |id| !id.include?('example_vitals_check') }
     same_in_wip_suite = own_ids(wip_suite).grep(/_form_item_/).map { |id| id.sub('wip_forms', 'wip_multi_forms') }
 
     expect(health_check_tests).to match_array(same_in_wip_suite)
-    expect(made_up_tests).not_to be_empty
+    expect(example_tests.size).to eq(9)
     expect(own_ids(suite).grep(/_latest_completed_/).size).to eq(2)
   end
 
   it 'shows one part per form in its Form Items Summary, while the WIP forms suite shows one checklist' do
     summary = SmartHealthChecksTestKit::FormItemsChecklist.new(suite, 'no-session').to_s
 
-    expect(summary.scan(/^### (.+)$/).flatten).to eq(['Aboriginal and Torres Strait Islander Health Check', 'Made-up Second Form'])
+    expect(summary.scan(/^### (.+)$/).flatten).to eq(['Aboriginal and Torres Strait Islander Health Check', 'Example Vitals Check'])
     expect(SmartHealthChecksTestKit::FormItemsChecklist.new(wip_suite, 'no-session').to_s).not_to match(/^### /)
   end
 

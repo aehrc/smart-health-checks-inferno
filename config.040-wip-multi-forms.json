@@ -7,14 +7,14 @@
   "suite": {
     "rewrite_igs": "/home/igs/0.4.0-845469b.tgz",
     "extra_json_paths": [
-      "spec/fixtures/second_form_bundle.json"
+      "example-vitals-check-bundle.json"
     ]
   },
   "configs": {
     "generic": {
       "questionnaire_ids": [
         "AboriginalTorresStraitIslanderHealthCheck",
-        "MadeUpSecondForm"
+        "ExampleVitalsCheck"
       ],
       "rewrite_profile_url": {
         "http://hl7.org.au/fhir/core/StructureDefinition/au-core-patient": "http://hl7.org.au/fhir/core/StructureDefinition/au-core-patient|2.0.0",

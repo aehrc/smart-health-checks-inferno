@@ -26,7 +26,7 @@ The kit has three suites, which run in the same server. Pick one from the list w
 |---|---|---|
 | `Smart Health Checks v0.4.0` | `smart_health_checks_v040` | The current suite. It has no form item tests. |
 | `Smart Health Checks v0.4.0-wip-forms` | `smart_health_checks_v040_wip_forms` | Work in progress: the form item tests and the Form Items Summary, next to the API tests. Its search tests cover SHALL requirements only. |
-| `Smart Health Checks v0.4.0-wip-multi-forms` | `smart_health_checks_v040_wip_multi_forms` | Work in progress: the WIP forms suite generated for two forms, to show how a suite looks with [several forms](#add-a-form). The second form, `MadeUpSecondForm`, is a made-up test form with two tested items. It is not part of the IG, and the linkId links in its tests' descriptions do not open. |
+| `Smart Health Checks v0.4.0-wip-multi-forms` | `smart_health_checks_v040_wip_multi_forms` | Work in progress: the WIP forms suite generated for two forms, to show how a suite looks with [several forms](#add-a-form). The second form, `Example Vitals Check`, is an example form with nine items that read the same data as health check items under their own names. It is not part of the IG, and the linkId links in its tests' descriptions do not open. |
 
 Until the WIP suites are [generated and committed](#generating-test-files), the server lists only the current suite.
 
@@ -80,7 +80,7 @@ The tests are generated. To change them, edit `lib/smart_health_checks_test_kit/
 
 A suite has form item tests only for the Questionnaires whose resource IDs are in its list. The list is `configs.generic.questionnaire_ids` in the suite's config file. A config without that key, such as `config.040-wip-forms.json`, uses `QUESTIONNAIRE_IDS` in `lib/smart_health_checks_test_kit/questionnaire_generator/questionnaire_ids.rb`, which holds one form, `AboriginalTorresStraitIslanderHealthCheck`. Other Questionnaires in the IG package get no tests.
 
-`config.040-wip-multi-forms.json` is an example with two forms. It lists the health check and `MadeUpSecondForm`, and adds the file that holds the made-up form, `spec/fixtures/second_form_bundle.json`, to `suite.extra_json_paths`.
+`config.040-wip-multi-forms.json` is an example with two forms. It lists the health check and `ExampleVitalsCheck`, and adds the file that holds the example form, `example-vitals-check-bundle.json`, to `suite.extra_json_paths`.
 
 A form you add must be in the IG package or in a file listed in `suite.extra_json_paths`, already assembled, and have a canonical URL that no other listed form has.
 
