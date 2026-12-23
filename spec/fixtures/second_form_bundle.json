@@ -8,6 +8,7 @@
         "id": "MadeUpSecondForm",
         "url": "https://example.org/fhir/Questionnaire/made-up-second-form",
         "title": "Made-up Second Form",
+        "description": "An example form that is not part of the Smart Health Checks IG. It shows how the suite presents a second Questionnaire.",
         "status": "draft",
         "extension": [
           {

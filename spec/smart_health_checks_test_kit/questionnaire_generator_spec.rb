@@ -224,10 +224,10 @@ RSpec.describe 'The SHC questionnaire item test generator' do
         ['Tests that check whether the data fetched above can fill each health check form item. They send no requests, ' \
          'except the create and update items, which repeat the result of the test above.']
       )
-      expect(elsewhere.map { |described| described['description'] }.uniq).to eq(
-        ['Tests that check whether the data fetched above can fill each form item. They send no requests, ' \
-         'except the create and update items, which repeat the result of the test above.']
-      )
+      form_items = 'Tests that check whether the data fetched above can fill each form item. They send no requests, ' \
+                   'except the create and update items, which repeat the result of the test above.'
+      second_form = 'An example form that is not part of the Smart Health Checks IG. It shows how the suite presents a second Questionnaire.'
+      expect(elsewhere.map { |described| described['description'] }.uniq).to contain_exactly(form_items, "#{second_form} #{form_items}")
     end
 
     it 'puts and numbers the health check first when the list does' do
