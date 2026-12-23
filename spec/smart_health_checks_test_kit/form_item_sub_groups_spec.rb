@@ -47,6 +47,15 @@ RSpec.describe 'The FHIR API and Form items sub-groups of the generated suite' d
     end
   end
 
+  it 'explains in a group\'s description the kinds of form item test the group has, and nothing in a group without any' do
+    weight = suite.groups.flat_map(&:groups).find { |group| group.id.end_with?('_shc_body_weight') }
+    practitioner = suite.groups.flat_map(&:groups).find { |group| group.id.end_with?('_practitioner') }
+
+    expect(weight.description).to include('## Form Items', 'the health check form', '**Can populate**', '**Can create**')
+    expect(weight.description).not_to include('**Can show**', '**Can update**')
+    expect(practitioner.description).not_to include('## Form Items')
+  end
+
   it "keeps each group's tests, read top to bottom across its sub-groups, in its metadata.yml order" do
     mixed_groups.each do |group|
       listed = group.metadata.tests.map { |test| test[:id].to_s }
