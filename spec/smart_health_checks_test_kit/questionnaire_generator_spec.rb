@@ -389,7 +389,8 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       RUBY
       File.write(File.join(output_dir, 'main.rb'), '')
 
-      output, status = Open3.capture2e({ 'RUBYOPT' => "-r#{preload}" }, 'bundle', 'exec', 'rake', 'smart_health_checks:generate',
+      generate = "InfernoSuiteGenerator::Generator.generate(#{QuestionnaireGeneratorSpec::CONFIG_FILES})"
+      output, status = Open3.capture2e({ 'RUBYOPT' => "-r#{preload}" }, 'bundle', 'exec', 'ruby', '-e', generate,
                                        chdir: QuestionnaireGeneratorSpec::REPO_ROOT)
 
       expect(status.exitstatus).to eq(0), output
