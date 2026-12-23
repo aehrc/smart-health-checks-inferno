@@ -3,7 +3,7 @@
 require 'digest'
 
 RSpec.describe 'The FHIR API and Form items sub-groups of the generated suite' do
-  let(:suite) { Inferno::Repositories::TestSuites.new.find('smart_health_checks_v040') }
+  let(:suite) { Inferno::Repositories::TestSuites.new.find('smart_health_checks_v040_wip_forms') }
   let(:mixed_groups) { suite.groups.flat_map(&:groups).select { |group| tests_below(group).any? { |test| form_item?(test) } } }
 
   def tests_below(runnable)
@@ -76,7 +76,7 @@ RSpec.describe 'The FHIR API and Form items sub-groups of the generated suite' d
   end
 
   context 'when a group with sub-groups runs', :runnable do
-    let(:suite_id) { 'smart_health_checks_v040' }
+    let(:suite_id) { 'smart_health_checks_v040_wip_forms' }
     let(:url) { 'https://fhir.example.com/r4' }
 
     it 'passes a Form items test on the resources the FHIR API search of the same run fetched' do

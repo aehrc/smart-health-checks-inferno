@@ -3,7 +3,7 @@
 require_relative '../../lib/smart_health_checks_test_kit/populate_test'
 
 RSpec.describe SmartHealthChecksTestKit::PopulateTest, :runnable do
-  let(:suite_id) { 'smart_health_checks_v040' }
+  let(:suite_id) { 'smart_health_checks_v040_wip_forms' }
   let(:recent) { (Date.today - 30).iso8601 }
 
   # Expressions and queries below are copied from questionnaire http://www.health.gov.au/assessments/mbs/715.

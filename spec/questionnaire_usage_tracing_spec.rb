@@ -11,8 +11,8 @@ RSpec.describe 'Questionnaire usage tracing' do
     expect(config.dig('configs', 'generic', 'questionnaire_usage_tracing')).to be(false)
   end
 
-  it 'leaves no "Used in questionnaires" text in the generated v0.4.0 suite' do
-    generated_files = Dir.glob(File.join(repo_root, 'lib/smart_health_checks_test_kit/generated/v0.4.0/**/*')).select { |path| File.file?(path) }
+  it 'leaves no "Used in questionnaires" text in the generated v0.4.0-wip-forms suite' do
+    generated_files = Dir.glob(File.join(repo_root, 'lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms/**/*')).select { |path| File.file?(path) }
     traced_files = generated_files.select { |path| File.read(path).include?('Used in questionnaires') }
 
     expect(generated_files).not_to be_empty
@@ -26,7 +26,7 @@ RSpec.describe 'Questionnaire usage tracing' do
       require 'inferno_suite_generator'
       generator = InfernoSuiteGenerator::Generator
       Dir.chdir(repo_root) do
-        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040.json']))
+        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040-wip-forms.json']))
         ig_resources = generator::IGLoader.new(nil).load
         groups = generator::IGMetadataExtractor.new(ig_resources).extract.ordered_groups.compact
         InfernoSuiteGenerator::QuestionnaireUsage.sources(ig_resources:, groups:)

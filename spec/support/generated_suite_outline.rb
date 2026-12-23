@@ -21,7 +21,7 @@ SmartHealthChecksTestKit::QuestionnaireGenerator::QUESTIONNAIRE_IDS = questionna
 
 own_id = ->(runnable) { runnable.id.to_s.split('-').last }
 file_names = Dir.glob(File.join(suite_dir, '*', '*_test.rb')).to_h { |path| [File.read(path)[/^\s*id :(\w+)/, 1], File.basename(path)] }
-suite = SmartHealthChecksTestKit::SmartHealthChecksV040::SmartHealthChecksTestSuite
+suite = SmartHealthChecksTestKit::SmartHealthChecksV040_WIP_FORMS::SmartHealthChecksTestSuite
 suite.assign_short_ids
 split_groups = suite.groups.flat_map(&:groups).select { |group| group.groups.any? }
 

@@ -13,12 +13,12 @@ require_relative '../../lib/smart_health_checks_test_kit/questionnaire_tests/rep
 
 module QuestionnaireGeneratorSpec
   REPO_ROOT = File.expand_path('../..', __dir__)
-  CONFIG_FILES = ['./config.basic.json', './config.040.json'].freeze
+  CONFIG_FILES = ['./config.basic.json', './config.040-wip-forms.json'].freeze
   SECOND_FORM_BUNDLE = File.join(REPO_ROOT, 'spec/fixtures/second_form_bundle.json')
 
   # Runs the suite generation of `rake smart_health_checks:generate` into `output_dir`, without the custom
-  # generators when `custom` is false, and returns the generated v0.4.0 folder. `questionnaire_ids` replaces the kit's
-  # list; the IG then also holds the made-up second form.
+  # generators when `custom` is false, and returns the generated v0.4.0-wip-forms folder. `questionnaire_ids` replaces
+  # the kit's list; the IG then also holds the made-up second form.
   def self.generate_suite(output_dir, custom: true, questionnaire_ids: nil)
     RSpec::Mocks.with_temporary_scope do
       Dir.chdir(REPO_ROOT) do
@@ -32,7 +32,7 @@ module QuestionnaireGeneratorSpec
         quietly { InfernoSuiteGenerator::Generator.generate(CONFIG_FILES) }
       end
     end
-    File.join(output_dir, 'v0.4.0')
+    File.join(output_dir, 'v0.4.0-wip-forms')
   end
 
   def self.configure(keeper, custom, questionnaire_ids)
@@ -120,7 +120,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
   def load_test(path)
     load path
-    SmartHealthChecksTestKit::SmartHealthChecksV040.const_get(File.read(path)[/class (\w+) < Inferno::Test/, 1])
+    SmartHealthChecksTestKit::SmartHealthChecksV040_WIP_FORMS.const_get(File.read(path)[/class (\w+) < Inferno::Test/, 1])
   end
 
   def completed_search_path(suite_dir, name)
@@ -179,10 +179,10 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
     it "gives the second form's items their own tests, with its ID in the test id and file name and its item text in the title" do
       expect(form_item_tests.select { |test| test['id'].include?('made_up_second_form') }).to eq(
-        [{ 'id' => 'smart_health_checks_v040_patient_form_item_made_up_second_form_has_no_permanent_home_test',
+        [{ 'id' => 'smart_health_checks_v040_wip_forms_patient_form_item_made_up_second_form_has_no_permanent_home_test',
            'title' => 'Can populate noFixedAddress (boolean) in Has no permanent home',
            'file_name' => 'patient_form_item_made_up_second_form_has_no_permanent_home_test.rb' },
-         { 'id' => 'smart_health_checks_v040_patient_form_item_made_up_second_form_date_of_birth_test',
+         { 'id' => 'smart_health_checks_v040_wip_forms_patient_form_item_made_up_second_form_date_of_birth_test',
            'title' => 'Can populate birthDate (date) in Date of birth',
            'file_name' => 'patient_form_item_made_up_second_form_date_of_birth_test.rb' }]
       )
@@ -200,7 +200,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       forms = outline['groups'].to_h { |group| [group['id'], group['forms'].to_a.map { |form| form.values_at('id', 'title') }] }
 
       expect(forms.size).to eq(15)
-      expect(forms.delete('smart_health_checks_v040_patient')).to eq([['form_items_made_up_second_form', 'Made-up Second Form'], health_check])
+      expect(forms.delete('smart_health_checks_v040_wip_forms_patient')).to eq([['form_items_made_up_second_form', 'Made-up Second Form'], health_check])
       expect(forms.values).to all(eq([health_check]))
     end
 
@@ -233,7 +233,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     it 'puts and numbers the health check first when the list does' do
       listed = %w[AboriginalTorresStraitIslanderHealthCheck MadeUpSecondForm]
       outline = QuestionnaireGeneratorSpec.outline(QuestionnaireGeneratorSpec.generated_with_second_form(listed), listed)
-      patient = outline['groups'].find { |group| group['id'] == 'smart_health_checks_v040_patient' }
+      patient = outline['groups'].find { |group| group['id'] == 'smart_health_checks_v040_wip_forms_patient' }
 
       expect(patient['forms'].map { |form| form['id'] }).to eq(
         %w[form_items_aboriginal_torres_strait_islander_health_check form_items_made_up_second_form]
@@ -275,7 +275,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
     it "ends the QuestionnaireResponse group's FHIR API with one optional completed-response search test per form, in list order" do
       suite_dir = QuestionnaireGeneratorSpec.generated_with_second_form
       fhir_api = File.read(File.join(suite_dir, 'questionnaire_response_group.rb'))[/id :fhir_api$.*?^      end$/m]
-      prefix = 'smart_health_checks_v040_questionnaire_response_latest_completed'
+      prefix = 'smart_health_checks_v040_wip_forms_questionnaire_response_latest_completed'
 
       expect(fhir_api.scan(/test from: :(\w+)/).flatten.last(2)).to eq(
         ["#{prefix}_made_up_second_form_search_test", "#{prefix}_health_check_search_test"]
@@ -396,7 +396,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
       expect(status.exitstatus).to eq(0), output
       group_files.each do |group_file|
         expect(File.read(File.join(QuestionnaireGeneratorSpec.generated[:without], group_file)))
-          .to eq(File.read(File.join(output_dir, 'generated/v0.4.0', group_file))), group_file
+          .to eq(File.read(File.join(output_dir, 'generated/v0.4.0-wip-forms', group_file))), group_file
       end
     end
   end
@@ -416,9 +416,9 @@ RSpec.describe 'The SHC questionnaire item test generator' do
 
   {
     'shc_body_weight_group.rb' => ['Can create Body Weight from Weight > New result',
-                                   'smart_health_checks_v040_shc_body_weight_create_test'],
+                                   'smart_health_checks_v040_wip_forms_shc_body_weight_create_test'],
     'condition_group.rb' => ['Can update Condition from Recorded problems/diagnoses',
-                             'smart_health_checks_v040_condition_fhirpath_json_patch_test']
+                             'smart_health_checks_v040_wip_forms_condition_fhirpath_json_patch_test']
   }.each do |group_file, (title, source_test_id)|
     it "makes '#{title}' repeat the result of its group's own #{source_test_id}" do
       test = added_test(group_file, title)
@@ -441,7 +441,7 @@ RSpec.describe 'The SHC questionnaire item test generator' do
   end
 
   context 'when a generated populate test runs on the resources its groups fetched', :runnable do
-    let(:suite_id) { 'smart_health_checks_v040' }
+    let(:suite_id) { 'smart_health_checks_v040_wip_forms' }
     let(:recent) { (Date.today - 30).iso8601 }
     let(:tests_repo) { Inferno::Repositories::Tests.new }
 

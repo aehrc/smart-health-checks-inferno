@@ -8,7 +8,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::ItemCatalogue d
     @catalogue_items ||= begin
       generator = InfernoSuiteGenerator::Generator
       Dir.chdir(File.expand_path('../..', __dir__)) do
-        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040.json']))
+        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040-wip-forms.json']))
         ig_resources = generator::IGLoader.new(nil).load
         groups = generator::IGMetadataExtractor.new(ig_resources).extract.ordered_groups.compact
         described_class.new(ig_resources:, groups:).items

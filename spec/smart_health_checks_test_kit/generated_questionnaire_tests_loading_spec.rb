@@ -4,7 +4,7 @@ require 'open3'
 
 RSpec.describe 'The committed generated questionnaire tests' do
   repo_root = File.expand_path('../..', __dir__)
-  suite_dir = File.join(repo_root, 'lib/smart_health_checks_test_kit/generated/v0.4.0')
+  suite_dir = File.join(repo_root, 'lib/smart_health_checks_test_kit/generated/v0.4.0-wip-forms')
   files_by_kind = {
     populate: 'shc_body_weight/shc_body_weight_form_item_weight_last_result_value_test.rb',
     presence_only: 'condition/condition_form_item_diabetes_test.rb',

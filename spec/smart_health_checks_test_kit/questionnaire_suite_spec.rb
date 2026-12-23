@@ -2,8 +2,8 @@
 
 require 'yaml'
 
-RSpec.describe 'The questionnaire item tests of the loaded Smart Health Checks v0.4.0 suite' do
-  let(:suite) { Inferno::Repositories::TestSuites.new.find('smart_health_checks_v040') }
+RSpec.describe 'The questionnaire item tests of the loaded Smart Health Checks v0.4.0-wip-forms suite' do
+  let(:suite) { Inferno::Repositories::TestSuites.new.find('smart_health_checks_v040_wip_forms') }
   let(:tests) { suite.all_descendants.select { |runnable| runnable < Inferno::Entities::Test } }
   let(:form_item_tests) { tests.select { |test| test.id.to_s.include?('_form_item_') } }
   let(:listed_titles) do

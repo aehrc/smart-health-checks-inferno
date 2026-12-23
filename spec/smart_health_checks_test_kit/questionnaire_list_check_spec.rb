@@ -43,7 +43,7 @@ RSpec.describe SmartHealthChecksTestKit::QuestionnaireGenerator::Generator do
     def package_forms
       generator = InfernoSuiteGenerator::Generator
       Dir.chdir(File.expand_path('../..', __dir__)) do
-        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040.json']))
+        Registry.register(:config_keeper, generator::GeneratorConfigKeeper.new(['./config.basic.json', './config.040-wip-forms.json']))
         generator::IGLoader.new(nil).load.get_resources_by_type('Questionnaire')
       end
     end
