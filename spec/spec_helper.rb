@@ -46,7 +46,8 @@ require 'inferno/utils/migration'
 Inferno::Utils::Migration.new.run
 
 require 'inferno'
-Inferno::Application.finalize!
+# Inferno loads lib/*.rb of the working directory, so booting it here keeps the kit's suites out of the specs.
+Dir.chdir(__dir__) { Inferno::Application.finalize! }
 
 # The request helper and shared test kit examples need rack-test, which this bundle does not include.
 require Inferno::SpecSupport::FACTORY_BOT_SUPPORT_PATH
